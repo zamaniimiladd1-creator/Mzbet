@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لیگ مجازی میلاد زمانی | MZBET</title>
+  <style>
+    :root {
+      --bg-dark: #0a1628;
+      --bg-card: #112240;
+      --bg-panel: #162b4d;
+      --bg-input: #0d1d35;
+      --border: #233b63;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --green: #10b981;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Tahoma, "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0b1a30 0%, #102a4e 100%);
+      border-bottom: 2px solid var(--accent);
+      padding: 12px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.15rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      letter-spacing: 1px;
+    }
+    .brand-title h1 { font-size: 1.05rem; font-weight: 800; }
+    .brand-title span { font-size: 0.78rem; color: var(--text-muted); display: block; }
+
+    .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    select, input[type="text"], input[type="number"], input[type="password"] {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+
+    .balance-badge {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .sync-badge {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .sync-badge.ok {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+    .sync-badge.err {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-blue:hover { background: var(--blue-hover); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline { background: transparent; color: var(--text-main); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--bg-panel); }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    main { max-width: 1280px; width: 100%; margin: 18px auto; padding: 0 14px; flex: 1; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+    .tab-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .layout { display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .match-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .match-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .match-teams {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-pill { font-size: 0.75rem; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+    .status-open { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .status-finished { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+    .market-group { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .market-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 700; }
+    .odds-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+
+    .odd-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      transition: 0.12s ease;
+    }
+    .odd-btn:hover:not(:disabled) { border-color: var(--accent); background: #1b345c; }
+    .odd-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .odd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .odd-val { font-weight: 800; color: #fbbf24; }
+    .odd-btn.selected .odd-val { color: #fff; }
+
+    .result-summary {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      margin-top: 10px;
+      color: #a7f3d0;
+    }
+
+    .slip-panel { position: sticky; top: 84px; }
+    .slip-item { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 0.85rem; }
+    .slip-item-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field label { font-size: 0.8rem; color: var(--text-muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 700; }
+    .empty-state { text-align: center; padding: 28px 14px; color: var(--text-muted); font-size: 0.92rem; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 14px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; width: 100%; max-width: 440px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    footer {
+      text-align: center;
+      padding: 14px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      border-top: 1px solid var(--border);
+      margin-top: 24px;
+      background: #081221;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo">MZBET</div>
+        <div class="brand-title">
+          <h1>لیگ مجازی میلاد زمانی</h1>
+          <span>پیش‌بینی ورزشی با بازارهای کامل و شروع از ۱۰۰۰ امتیاز</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <span id="syncStatus" class="sync-badge">در حال اتصال به Firestore...</span>
+        <select id="userSelect" onchange="handleUserChange()">
+          <option value="">انتخاب کاربر / تیم...</option>
+        </select>
+        <div id="balanceDisplay" class="balance-badge">موجودی: 0 امتیاز</div>
+        <button id="adminToggleBtn" class="btn btn-outline btn-sm" onclick="openAdminModal()">🔒 ورود مدیریت</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('matches', this)">بازی‌ها و پیش‌بینی</button>
+      <button class="tab-btn" onclick="switchTab('history', this)">تاریخچه شرط‌ها</button>
+      <button class="tab-btn" onclick="switchTab('leaderboard', this)">جدول امتیازات</button>
+      <button class="tab-btn" id="adminTabBtn" style="display:none;" onclick="switchTab('admin', this)">⚙️ پنل مدیریت میلاد زمانی</button>
+    </div>
+
+    <section id="tab-matches" class="tab-content">
+      <div class="layout">
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>مسابقات ثبت‌شده</span>
+              <span style="font-size:0.8rem;color:var(--text-muted);" id="matchCount">0 بازی</span>
+            </div>
+            <div id="matchesList"></div>
+          </div>
+        </div>
+
+        <aside class="slip-panel">
+          <div class="card">
+            <div class="card-title">
+              <span>برگه پیش‌بینی</span>
+              <button class="btn btn-outline btn-sm" onclick="clearSlip()">پاک کردن</button>
+            </div>
+            <div id="slipItems">
+              <div class="empty-state">روی ضریب یکی از بازی‌ها کلیک کنید</div>
+            </div>
+            <div id="slipSummary" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+              <div class="form-field" style="margin-bottom:8px;">
+                <label>مبلغ شرط (امتیاز):</label>
+                <input type="number" id="betStake" min="1" value="100" oninput="updateSlipTotals()" />
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.88rem; margin-bottom:4px;">
+                <span>ضریب کل:</span>
+                <strong id="totalOdd" style="color:#fbbf24;">1.00</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-bottom:10px;">
+                <span>برد احتمالی:</span>
+                <strong id="potentialWin" style="color:#34d399;">0 امتیاز</strong>
+              </div>
+              <button class="btn btn-primary" style="width:100%;" onclick="placeBet()">ثبت نهایی پیش‌بینی</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-history" class="tab-content" style="display:none;">
+      <div class="card">
+        <div class="card-title"><span>تاریخچه شرط‌ها</span></div>
+        <div id="historyContainer"></div>
+      </div>
+    </section>
+
+    <section id="tab-leaderboard" class="tab-content" style="display:none;">
+      <div class="card">
+        <div class="card-title"><span>جدول رده‌بندی امتیازات</span></div>
+        <div id="leaderboardContainer"></div>
+      </div>
+    </section>
+
+    <section id="tab-admin" class="tab-content" style="display:none;">
+      <div class="card">
+        <div class="card-title">
+          <span>مدیریت امنیتی و همگام‌سازی آنلاین</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="changeAdminPassword()">تغییر رمز ادمین</button>
+            <button class="btn btn-red btn-sm" onclick="logoutAdmin()">قفل کردن پنل</button>
+          </div>
+        </div>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
+          اطلاعات پروژه Firestore به صورت خودکار روی سند <code>league/state</code> همگام می‌شود تا همه کاربران روی لینک یک دیتابیس مشترک ببینند.
+        </p>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Firebase Project ID</label>
+            <input type="text" id="fbProjectId" placeholder="mzbet-cfc5d" />
+          </div>
+          <div class="form-field">
+            <label>Firebase API Key</label>
+            <input type="text" id="fbApiKey" placeholder="AIzaSy..." />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-blue btn-sm" onclick="saveFirebaseConfig()">اتصال / ذخیره تنظیمات آنلاین</button>
+          <button class="btn btn-green btn-sm" onclick="pushStateToFirestore(true)">همگام‌سازی فوری به Firestore</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>افزودن کاربر / تیم جدید (شروع از ۱۰۰۰ امتیاز)</span></div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>نام کاربر یا تیم</label>
+            <input type="text" id="newUserName" placeholder="نام شرکت‌کننده..." />
+          </div>
+          <div class="form-field">
+            <label>موجودی اولیه (پیش‌فرض ۱۰۰۰)</label>
+            <input type="number" id="newUserBalance" value="1000" min="0" />
+          </div>
+        </div>
+        <button class="btn btn-green" onclick="addUser()">+ افزودن شرکت‌کننده</button>
+        <div id="adminUsersList" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>ثبت بازی جدید (تمام بازارهای شرط‌بندی)</span></div>
+        <div class="form-grid">
+          <div class="form-field"><label>تیم میزبان</label><input type="text" id="mHome" placeholder="تیم اول" /></div>
+          <div class="form-field"><label>تیم مهمان</label><input type="text" id="mAway" placeholder="تیم دوم" /></div>
+          <div class="form-field"><label>تاریخ / ساعت (اختیاری)</label><input type="text" id="mTime" placeholder="مثال: امروز 21:00" /></div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field"><label>ضریب برد میزبان (1)</label><input type="number" step="0.01" id="o1" value="2.10" /></div>
+          <div class="form-field"><label>ضریب مساوی (X)</label><input type="number" step="0.01" id="oX" value="3.20" /></div>
+          <div class="form-field"><label>ضریب برد مهمان (2)</label><input type="number" step="0.01" id="o2" value="2.80" /></div>
+          <div class="form-field"><label>شانس دو برابر (1X)</label><input type="number" step="0.01" id="o1X" value="1.35" /></div>
+          <div class="form-field"><label>شانس دو برابر (X2)</label><input type="number" step="0.01" id="oX2" value="1.55" /></div>
+          <div class="form-field"><label>گلزنی هر دو تیم (بله)</label><input type="number" step="0.01" id="oBTTSY" value="1.80" /></div>
+          <div class="form-field"><label>گلزنی هر دو تیم (خیر)</label><input type="number" step="0.01" id="oBTTSN" value="1.95" /></div>
+          <div class="form-field"><label>مجموع گل کل بالای 2.5</label><input type="number" step="0.01" id="oO25" value="1.90" /></div>
+          <div class="form-field"><label>مجموع گل کل زیر 2.5</label><input type="number" step="0.01" id="oU25" value="1.85" /></div>
+          <div class="form-field"><label>گل نیمه اول بالای 0.5</label><input type="number" step="0.01" id="oHTO05" value="1.45" /></div>
+          <div class="form-field"><label>گل نیمه اول زیر 0.5</label><input type="number" step="0.01" id="oHTU05" value="2.60" /></div>
+          <div class="form-field"><label>گل نیمه اول بالای 1.5</label><input type="number" step="0.01" id="oHTO15" value="2.90" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="addMatch()">+ ثبت بازی جدید</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    مدیریت و پشتیبانی: <strong>میلاد زمانی</strong> | لیگ مجازی MZBET
+  </footer>
+
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-title">
+        <span>ورود به پنل مدیریت میلاد زمانی</span>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('adminModal')">✕</button>
+      </div>
+      <div class="form-field" style="margin-bottom:12px;">
+        <label>رمز عبور مدیریت (پیش‌فرض: 1234)</label>
+        <input type="password" id="adminPassInput" placeholder="رمز عبور را وارد کنید..." onkeydown="if(event.key==='Enter') verifyAdmin()" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="verifyAdmin()">ورود</button>
+    </div>
+  </div>
+
+  <div id="resultModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-title">
+        <span>ثبت نتیجه و آمار بازی</span>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('resultModal')">✕</button>
+      </div>
+      <p id="resultMatchLabel" style="font-weight:800; margin-bottom:12px; color:#fbbf24;"></p>
+      <div class="form-grid">
+        <div class="form-field"><label>گل نهایی میزبان</label><input type="number" id="resHome" min="0" value="0" /></div>
+        <div class="form-field"><label>گل نهایی مهمان</label><input type="number" id="resAway" min="0" value="0" /></div>
+        <div class="form-field"><label>گل نیمه اول میزبان</label><input type="number" id="resHTHome" min="0" value="0" /></div>
+        <div class="form-field"><label>گل نیمه اول مهمان</label><input type="number" id="resHTAway" min="0" value="0" /></div>
+      </div>
+      <button class="btn btn-green" style="width:100%;" onclick="submitMatchResult()">ثبت نتیجه و تسویه خودکار شرط‌ها</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "mzbet_data_v3";
+    const FB_CONFIG_KEY = "mzbet_fb_config";
+    const DEFAULT_FB_CONFIG = {
+      projectId: "mzbet-cfc5d",
+      apiKey: ""
+    };
+
+    let fbConfig = { ...DEFAULT_FB_CONFIG };
+    let state = {
+      updatedAt: 0,
+      adminPass: "1234",
+      users: [],
+      matches: [],
+      bets: []
+    };
+
+    let currentUserId = "";
+    let isAdmin = false;
+    let slip = [];
+    let activeResultMatchId = null;
+    let isSyncing = false;
+
+    function setSyncBadge(text, mode) {
+      const el = document.getElementById("syncStatus");
+      el.textContent = text;
+      el.className = "sync-badge" + (mode ? " " + mode : "");
+    }
+
+    function normalizeState(parsed) {
+      return {
+        updatedAt: Number(parsed?.updatedAt) || 0,
+        adminPass: parsed?.adminPass || "1234",
+        users: Array.isArray(parsed?.users) ? parsed.users : [],
+        matches: Array.isArray(parsed?.matches) ? parsed.matches : [],
+        bets: Array.isArray(parsed?.bets) ? parsed.bets : []
+      };
+    }
+
+    function getFirestoreDocUrl() {
+      const pid = (fbConfig.projectId || "").trim();
+      if (!pid) return null;
+      const key = (fbConfig.apiKey || "").trim();
+      const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/league/state`;
+      return key ? `${base}?key=${encodeURIComponent(key)}` : base;
+    }
+
+    async function pullStateFromFirestore() {
+      const url = getFirestoreDocUrl();
+      if (!url || isSyncing) return;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.status === 404) {
+          setSyncBadge("آماده ایجاد سند در Firestore", "");
+          return;
+        }
+        if (!res.ok) {
+          setSyncBadge("خطای خواندن Firestore", "err");
+          return;
+        }
+        const doc = await res.json();
+        const jsonStr = doc?.fields?.payload?.stringValue;
+        if (!jsonStr) return;
+
+        const remoteState = normalizeState(JSON.parse(jsonStr));
+        if (remoteState.updatedAt > (state.updatedAt || 0)) {
+          state = remoteState;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+        }
+        setSyncBadge("متصل به Firestore (زنده)", "ok");
+      } catch (e) {
+        console.error("Firestore pull error:", e);
+        setSyncBadge("قطع ارتباط با Firestore", "err");
+      }
+    }
+
+    async function pushStateToFirestore(showFeedback = false) {
+      const url = getFirestoreDocUrl();
+      if (!url) {
+        if (showFeedback) showToast("Project ID تنظیم نشده است.");
+        return;
+      }
+      isSyncing = true;
+      try {
+        const body = {
+          fields: {
+            payload: { stringValue: JSON.stringify(state) },
+            updatedAt: { integerValue: String(state.updatedAt || Date.now()) }
+          }
+        };
+        const res = await fetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          console.error("Firestore push failed:", res.status, errText);
+          setSyncBadge("خطای ذخیره در Firestore", "err");
+          if (showFeedback) showToast("خطا در ارسال به Firestore (Rules یا کلید را چک کنید).");
+          return;
+        }
+        setSyncBadge("همگام شد با Firestore", "ok");
+        if (showFeedback) showToast("اطلاعات در Firestore ذخیره شد.");
+      } catch (e) {
+        console.error("Firestore push error:", e);
+        setSyncBadge("خطای شبکه در همگام‌سازی", "err");
+        if (showFeedback) showToast("خطای شبکه هنگام ارسال به Firestore.");
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = normalizeState(JSON.parse(raw));
+      } catch (e) {
+        console.error(e);
+      }
+
+      const fbRaw = localStorage.getItem(FB_CONFIG_KEY);
+      if (fbRaw) {
+        try {
+          const cfg = JSON.parse(fbRaw);
+          fbConfig = {
+            projectId: (cfg.projectId || DEFAULT_FB_CONFIG.projectId).trim(),
+            apiKey: (cfg.apiKey || DEFAULT_FB_CONFIG.apiKey).trim()
+          };
+        } catch (e) {}
+      }
+
+      document.getElementById("fbProjectId").value = fbConfig.projectId || "";
+      document.getElementById("fbApiKey").value = fbConfig.apiKey || "";
+    }
+
+    function saveState(syncCloud = true) {
+      state.updatedAt = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error(e);
+      }
+      renderAll();
+      if (syncCloud) pushStateToFirestore(false);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-content").forEach(el => el.style.display = "none");
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + name).style.display = "block";
+      if (btn) btn.classList.add("active");
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("show"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+    function openAdminModal() {
+      if (isAdmin) {
+        switchTab("admin", document.getElementById("adminTabBtn"));
+        return;
+      }
+      document.getElementById("adminPassInput").value = "";
+      openModal("adminModal");
+    }
+
+    function verifyAdmin() {
+      const pass = document.getElementById("adminPassInput").value.trim();
+      if (pass === state.adminPass) {
+        isAdmin = true;
+        closeModal("adminModal");
+        document.getElementById("adminTabBtn").style.display = "inline-flex";
+        document.getElementById("adminToggleBtn").textContent = "🔓 پنل مدیریت باز است";
+        switchTab("admin", document.getElementById("adminTabBtn"));
+        showToast("با موفقیت وارد پنل مدیریت شدید.");
+      } else {
+        showToast("رمز عبور اشتباه است!");
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      document.getElementById("adminTabBtn").style.display = "none";
+      document.getElementById("adminToggleBtn").textContent = "🔒 ورود مدیریت";
+      switchTab("matches", document.querySelector(".tab-btn"));
+      showToast("پنل مدیریت قفل شد.");
+    }
+
+    function changeAdminPassword() {
+      if (!isAdmin) return;
+      const newPass = prompt("رمز عبور جدید ادمین را وارد کنید:", state.adminPass);
+      if (newPass && newPass.trim().length >= 3) {
+        state.adminPass = newPass.trim();
+        saveState(true);
+        showToast("رمز عبور با موفقیت تغییر کرد.");
+      }
+    }
+
+    function saveFirebaseConfig() {
+      const projectId = document.getElementById("fbProjectId").value.trim() || DEFAULT_FB_CONFIG.projectId;
+      const apiKey = document.getElementById("fbApiKey").value.trim();
+      fbConfig = { projectId, apiKey };
+      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fbConfig));
+      showToast("تنظیمات ذخیره شد.");
+      pullStateFromFirestore();
+      pushStateToFirestore(false);
+    }
+
+    function addUser() {
+      if (!isAdmin) return;
+      const name = document.getElementById("newUserName").value.trim();
+      const balance = parseFloat(document.getElementById("newUserBalance").value);
+      if (!name) {
+        showToast("نام کاربر یا تیم را وارد کنید.");
+        return;
+      }
+      state.users.push({
+        id: "u_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        name,
+        balance: isNaN(balance) ? 1000 : balance
+      });
+      document.getElementById("newUserName").value = "";
+      document.getElementById("newUserBalance").value = "1000";
+      saveState(true);
+      showToast("کاربر جدید اضافه شد.");
+    }
+
+    function adjustBalance(userId, amount) {
+      if (!isAdmin) return;
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      const val = prompt(`مبلغ جدید برای ${u.name} (امتیاز):`, u.balance + amount);
+      if (val !== null && !isNaN(parseFloat(val))) {
+        u.balance = Math.max(0, Math.round(parseFloat(val)));
+        saveState(true);
+        showToast("موجودی به‌روزرسانی شد.");
+      }
+    }
+
+    function deleteUser(userId) {
+      if (!isAdmin) return;
+      if (!confirm("این کاربر حذف شود؟")) return;
+      state.users = state.users.filter(x => x.id !== userId);
+      if (currentUserId === userId) currentUserId = "";
+      saveState(true);
+    }
+
+    function addMatch() {
+      if (!isAdmin) return;
+      const home = document.getElementById("mHome").value.trim();
+      const away = document.getElementById("mAway").value.trim();
+      const time = document.getElementById("mTime").value.trim() || "زمان نامشخص";
+      if (!home || !away) {
+        showToast("نام هر دو تیم را وارد کنید.");
+        return;
+      }
+
+      const match = {
+        id: "m_" + Date.now(),
+        home,
+        away,
+        time,
+        status: "open",
+        result: null,
+        odds: {
+          "1": parseFloat(document.getElementById("o1").value) || 2.0,
+          "X": parseFloat(document.getElementById("oX").value) || 3.0,
+          "2": parseFloat(document.getElementById("o2").value) || 2.5,
+          "1X": parseFloat(document.getElementById("o1X").value) || 1.35,
+          "X2": parseFloat(document.getElementById("oX2").value) || 1.55,
+          "BTTS_Y": parseFloat(document.getElementById("oBTTSY").value) || 1.8,
+          "BTTS_N": parseFloat(document.getElementById("oBTTSN").value) || 1.95,
+          "O25": parseFloat(document.getElementById("oO25").value) || 1.9,
+          "U25": parseFloat(document.getElementById("oU25").value) || 1.85,
+          "HT_O05": parseFloat(document.getElementById("oHTO05").value) || 1.45,
+          "HT_U05": parseFloat(document.getElementById("oHTU05").value) || 2.6,
+          "HT_O15": parseFloat(document.getElementById("oHTO15").value) || 2.9
+        }
+      };
+
+      state.matches.unshift(match);
+      document.getElementById("mHome").value = "";
+      document.getElementById("mAway").value = "";
+      document.getElementById("mTime").value = "";
+      saveState(true);
+      showToast("بازی جدید ثبت شد.");
+    }
+
+    function deleteMatch(matchId) {
+      if (!isAdmin) return;
+      if (!confirm("این بازی حذف شود؟")) return;
+      state.matches = state.matches.filter(m => m.id !== matchId);
+      slip = slip.filter(s => s.matchId !== matchId);
+      saveState(true);
+    }
+
+    function openResultModal(matchId) {
+      const m = state.matches.find(x => x.id === matchId);
+      if (!m) return;
+      activeResultMatchId = matchId;
+      document.getElementById("resultMatchLabel").textContent = `${m.home} مقابل ${m.away}`;
+      document.getElementById("resHome").value = m.result ? m.result.home : 0;
+      document.getElementById("resAway").value = m.result ? m.result.away : 0;
+      document.getElementById("resHTHome").value = m.result ? m.result.htHome : 0;
+      document.getElementById("resHTAway").value = m.result ? m.result.htAway : 0;
+      openModal("resultModal");
+    }
+
+    function evaluatePick(pickKey, res) {
+      const total = res.home + res.away;
+      const htTotal = res.htHome + res.htAway;
+      switch (pickKey) {
+        case "1": return res.home > res.away;
+        case "X": return res.home === res.away;
+        case "2": return res.away > res.home;
+        case "1X": return res.home >= res.away;
+        case "X2": return res.away >= res.home;
+        case "BTTS_Y": return res.home > 0 && res.away > 0;
+        case "BTTS_N": return res.home === 0 || res.away === 0;
+        case "O25": return total > 2.5;
+        case "U25": return total < 2.5;
+        case "HT_O05": return htTotal > 0.5;
+        case "HT_U05": return htTotal < 0.5;
+        case "HT_O15": return htTotal > 1.5;
+        default: return false;
+      }
+    }
+
+    function submitMatchResult() {
+      const m = state.matches.find(x => x.id === activeResultMatchId);
+      if (!m) return;
+
+      const res = {
+        home: Math.max(0, parseInt(document.getElementById("resHome").value) || 0),
+        away: Math.max(0, parseInt(document.getElementById("resAway").value) || 0),
+        htHome: Math.max(0, parseInt(document.getElementById("resHTHome").value) || 0),
+        htAway: Math.max(0, parseInt(document.getElementById("resHTAway").value) || 0)
+      };
+
+      m.result = res;
+      m.status = "finished";
+
+      state.bets.forEach(bet => {
+        if (bet.status !== "pending") return;
+        const allFinished = bet.selections.every(sel => {
+          const mm = state.matches.find(x => x.id === sel.matchId);
+          return mm && mm.status === "finished" && mm.result;
+        });
+        if (!allFinished) return;
+
+        const allWon = bet.selections.every(sel => {
+          const mm = state.matches.find(x => x.id === sel.matchId);
+          return evaluatePick(sel.pickKey, mm.result);
+        });
+
+        if (allWon) {
+          bet.status = "won";
+          const u = state.users.find(x => x.id === bet.userId);
+          if (u) u.balance = Math.round(u.balance + bet.potentialWin);
+        } else {
+          bet.status = "lost";
+        }
+      });
+
+      closeModal("resultModal");
+      slip = slip.filter(s => s.matchId !== m.id);
+      saveState(true);
+      showToast("نتیجه بازی ثبت و شرط‌ها تسویه شدند.");
+    }
+
+    function handleUserChange() {
+      currentUserId = document.getElementById("userSelect").value;
+      updateBalanceDisplay();
+    }
+
+    function updateBalanceDisplay() {
+      const u = state.users.find(x => x.id === currentUserId);
+      document.getElementById("balanceDisplay").textContent = `موجودی: ${u ? u.balance.toLocaleString("fa-IR") : "0"} امتیاز`;
+    }
+
+    function toggleSelection(matchId, pickKey, label, odd) {
+      const m = state.matches.find(x => x.id === matchId);
+      if (!m || m.status !== "open") return;
+
+      const idx = slip.findIndex(s => s.matchId === matchId && s.pickKey === pickKey);
+      if (idx >= 0) {
+        slip.splice(idx, 1);
+      } else {
+        slip = slip.filter(s => s.matchId !== matchId);
+        slip.push({ matchId, matchLabel: `${m.home} - ${m.away}`, pickKey, label, odd: parseFloat(odd) });
+      }
+      renderMatches();
+      renderSlip();
+    }
+
+    function clearSlip() { slip = []; renderMatches(); renderSlip(); }
+
+    function updateSlipTotals() {
+      const totalOdd = slip.reduce((acc, s) => acc * s.odd, 1);
+      const stake = Math.max(0, parseFloat(document.getElementById("betStake").value) || 0);
+      document.getElementById("totalOdd").textContent = totalOdd.toFixed(2);
+      document.getElementById("potentialWin").textContent = `${Math.round(totalOdd * stake).toLocaleString("fa-IR")} امتیاز`;
+    }
+
+    function placeBet() {
+      const u = state.users.find(x => x.id === currentUserId);
+      if (!u) { showToast("ابتدا کاربر/تیم خود را از بالای صفحه انتخاب کنید."); return; }
+      if (slip.length === 0) { showToast("برگه پیش‌بینی خالی است."); return; }
+      const stake = Math.round(parseFloat(document.getElementById("betStake").value) || 0);
+      if (stake <= 0 || stake > u.balance) { showToast("مبلغ شرط نامعتبر است یا موجودی کافی نیست."); return; }
+
+      const totalOdd = slip.reduce((acc, s) => acc * s.odd, 1);
+      const potentialWin = Math.round(stake * totalOdd);
+
+      u.balance -= stake;
+      state.bets.unshift({
+        id: "b_" + Date.now(),
+        userId: u.id,
+        userName: u.name,
+        stake,
+        totalOdd: Number(totalOdd.toFixed(2)),
+        potentialWin,
+        status: "pending",
+        createdAt: new Date().toLocaleString("fa-IR"),
+        selections: [...slip]
+      });
+
+      slip = [];
+      saveState(true);
+      showToast("پیش‌بینی شما با موفقیت ثبت شد!");
+    }
+
+    function renderUsersDropdown() {
+      const sel = document.getElementById("userSelect");
+      const prev = currentUserId;
+      sel.innerHTML = `<option value="">انتخاب کاربر / تیم...</option>`;
+      state.users.forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u.id;
+        opt.textContent = `${u.name} (${u.balance.toLocaleString("fa-IR")} امتیاز)`;
+        sel.appendChild(opt);
+      });
+      if (state.users.some(u => u.id === prev)) sel.value = prev;
+      else currentUserId = "";
+      updateBalanceDisplay();
+    }
+
+    function oddBtnHtml(m, key, label) {
+      const isSelected = slip.some(s => s.matchId === m.id && s.pickKey === key);
+      const disabled = m.status !== "open" ? "disabled" : "";
+      const val = Number(m.odds[key] || 1.0).toFixed(2);
+      return `<button class="odd-btn ${isSelected ? "selected" : ""}" ${disabled} onclick="toggleSelection('${m.id}','${key}','${label}',${val})">
+        <span>${label}</span>
+        <span class="odd-val">${val}</span>
+      </button>`;
+    }
+
+    function renderMatches() {
+      const el = document.getElementById("matchesList");
+      document.getElementById("matchCount").textContent = `${state.matches.length} بازی`;
+      if (state.matches.length === 0) {
+        el.innerHTML = `<div class="empty-state">هنوز هیچ بازی‌ای ثبت نشده است. ادمین می‌تواند از پنل مدیریت بازی‌ها را اضافه کند.</div>`;
+        return;
+      }
+
+      el.innerHTML = state.matches.map(m => `
+        <div class="match-card">
+          <div class="match-header">
+            <span>🕒 ${m.time}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="status-pill ${m.status === "open" ? "status-open" : "status-finished"}">
+                ${m.status === "open" ? "در انتظار پیش‌بینی" : "پایان‌یافته"}
+              </span>
+              <button class="btn btn-blue btn-sm" onclick="openResultModal('${m.id}')">ثبت نتیجه / آمار</button>
+              ${isAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteMatch('${m.id}')">حذف</button>` : ""}
+            </div>
+          </div>
+
+          <div class="match-teams">
+            <span>${m.home}</span>
+            <span style="color:var(--accent); font-size:0.9rem;">VS</span>
+            <span>${m.away}</span>
+          </div>
+
+          ${m.result ? `
+            <div class="result-summary">
+              نتیجه نهایی: <strong>${m.result.home} - ${m.result.away}</strong> |
+              نتیجه نیمه اول: <strong>${m.result.htHome} - ${m.result.htAway}</strong>
+            </div>
+          ` : ""}
+
+          <div class="market-group">
+            <div class="market-label">نتیجه نهایی (1X2) و شانس دو برابر</div>
+            <div class="odds-grid">
+              ${oddBtnHtml(m, "1", "برد میزبان (1)")}
+              ${oddBtnHtml(m, "X", "مساوی (X)")}
+              ${oddBtnHtml(m, "2", "برد مهمان (2)")}
+              ${oddBtnHtml(m, "1X", "شانس دو برابر 1X")}
+              ${oddBtnHtml(m, "X2", "شانس دو برابر X2")}
+            </div>
+          </div>
+
+          <div class="market-group">
+            <div class="market-label">گلزنی هر دو تیم (BTTS) و مجموع گل کل بازی (2.5)</div>
+            <div class="odds-grid">
+              ${oddBtnHtml(m, "BTTS_Y", "هر دو گل: بله")}
+              ${oddBtnHtml(m, "BTTS_N", "هر دو گل: خیر")}
+              ${oddBtnHtml(m, "O25", "مجموع گل بالای 2.5")}
+              ${oddBtnHtml(m, "U25", "مجموع گل زیر 2.5")}
+            </div>
+          </div>
+
+          <div class="market-group">
+            <div class="market-label">تعداد گل‌های نیمه اول</div>
+            <div class="odds-grid">
+              ${oddBtnHtml(m, "HT_O05", "نیمه اول بالای 0.5")}
+              ${oddBtnHtml(m, "HT_U05", "نیمه اول زیر 0.5")}
+              ${oddBtnHtml(m, "HT_O15", "نیمه اول بالای 1.5")}
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderSlip() {
+      const box = document.getElementById("slipItems");
+      const sum = document.getElementById("slipSummary");
+      if (slip.length === 0) {
+        box.innerHTML = `<div class="empty-state">روی ضریب یکی از بازی‌ها کلیک کنید</div>`;
+        sum.style.display = "none";
+        return;
+      }
+      sum.style.display = "block";
+      box.innerHTML = slip.map(s => `
+        <div class="slip-item">
+          <div class="slip-item-head">
+            <span>${s.matchLabel}</span>
+            <button class="btn btn-outline btn-sm" style="padding:1px 6px;" onclick="toggleSelection('${s.matchId}','${s.pickKey}','${s.label}',${s.odd})">✕</button>
+          </div>
+          <div style="display:flex; justify-content:space-between; color:var(--text-muted);">
+            <span>${s.label}</span>
+            <strong style="color:#fbbf24;">${s.odd.toFixed(2)}</strong>
+          </div>
+        </div>
+      `).join("");
+      updateSlipTotals();
+    }
+
+    function renderHistory() {
+      const el = document.getElementById("historyContainer");
+      if (state.bets.length === 0) {
+        el.innerHTML = `<div class="empty-state">هنوز هیچ پیش‌بینی ثبت نشده است.</div>`;
+        return;
+      }
+      el.innerHTML = `
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>کاربر</th><th>انتخاب‌ها</th><th>مبلغ</th><th>ضریب کل</th><th>برد احتمالی</th><th>وضعیت</th></tr>
+            </thead>
+            <tbody>
+              ${state.bets.map(b => `
+                <tr>
+                  <td><strong>${b.userName}</strong><br><span style="font-size:0.74rem;color:var(--text-muted);">${b.createdAt}</span></td>
+                  <td>${b.selections.map(s => `<div>• ${s.matchLabel}: <strong>${s.label}</strong> (${s.odd})</div>`).join("")}</td>
+                  <td>${b.stake.toLocaleString("fa-IR")}</td>
+                  <td style="color:#fbbf24;font-weight:700;">${b.totalOdd}</td>
+                  <td style="color:#34d399;font-weight:700;">${b.potentialWin.toLocaleString("fa-IR")}</td>
+                  <td>
+                    ${b.status === "pending" ? `<span class="status-pill" style="background:rgba(245,158,11,0.2);color:#fbbf24;">در انتظار</span>` : ""}
+                    ${b.status === "won" ? `<span class="status-pill status-open">برد ✅</span>` : ""}
+                    ${b.status === "lost" ? `<span class="status-pill" style="background:rgba(239,68,68,0.2);color:#f87171;">باخت ❌</span>` : ""}
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderLeaderboard() {
+      const el = document.getElementById("leaderboardContainer");
+      if (state.users.length === 0) {
+        el.innerHTML = `<div class="empty-state">هنوز هیچ کاربری اضافه نشده است.</div>`;
+        return;
+      }
+      const sorted = [...state.users].sort((a, b) => b.balance - a.balance);
+      el.innerHTML = `
+        <table>
+          <thead><tr><th>رتبه</th><th>نام تیم / کاربر</th><th>امتیاز فعلی</th></tr></thead>
+          <tbody>
+            ${sorted.map((u, i) => `
+              <tr>
+                <td><strong>#${i + 1}</strong></td>
+                <td>${u.name}</td>
+                <td style="color:#34d399;font-weight:800;">${u.balance.toLocaleString("fa-IR")} امتیاز</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderAdminUsers() {
+      const el = document.getElementById("adminUsersList");
+      if (state.users.length === 0) {
+        el.innerHTML = `<div class="empty-state">هنوز شرکت‌کننده‌ای ثبت نشده است.</div>`;
+        return;
+      }
+      el.innerHTML = `
+        <table>
+          <thead><tr><th>نام</th><th>موجودی</th><th>عملیات</th></tr></thead>
+          <tbody>
+            ${state.users.map(u => `
+              <tr>
+                <td>${u.name}</td>
+                <td>${u.balance.toLocaleString("fa-IR")} امتیاز</td>
+                <td style="display:flex; gap:6px;">
+                  <button class="btn btn-blue btn-sm" onclick="adjustBalance('${u.id}', 0)">تغییر موجودی</button>
+                  <button class="btn btn-red btn-sm" onclick="deleteUser('${u.id}')">حذف</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderAll() {
+      renderUsersDropdown();
+      renderMatches();
+      renderSlip();
+      renderHistory();
+      renderLeaderboard();
+      renderAdminUsers();
+    }
+
+    loadState();
+    renderAll();
+    pullStateFromFirestore();
+    setInterval(pullStateFromFirestore, 6000);
+  </script>
+</body>
+</html>
