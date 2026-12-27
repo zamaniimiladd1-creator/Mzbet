@@ -340,7 +340,7 @@
 
   <main>
     <div id="loginBanner" class="notice-banner">
-      <span>برای ثبت نام خودکار، دریافت ۱۰۰۰ امتیاز اولیه و ثبت شرط با جیمیل خودتان، وارد حساب گوگل شوید.</span>
+      <span>برای ثبت نام خودکار، دریافت ۱۰۰ امتیاز اولیه و ثبت شرط با جیمیل خودتان، وارد حساب گوگل شوید.</span>
       <button class="btn btn-primary btn-sm" onclick="handleGoogleAuthClick()">ورود سریع با گوگل</button>
     </div>
 
@@ -628,7 +628,7 @@
               id: d.id,
               name: d.name || (d.email ? d.email.split("@")[0] : "کاربر گوگل"),
               email: d.email || "",
-              balance: Number.isFinite(Number(d.balance)) ? Number(d.balance) : 1000
+              balance: Number.isFinite(Number(d.balance)) ? Number(d.balance) : 100
             }));
           }
         }
@@ -710,7 +710,7 @@
       const fields = {
         name: toFirestoreValue(userObj.name),
         email: toFirestoreValue(userObj.email || ""),
-        balance: toFirestoreValue(Number(userObj.balance ?? 1000)),
+        balance: toFirestoreValue(Number(userObj.balance ?? 100)),
         updatedAtMs: toFirestoreValue(Date.now())
       };
 
@@ -867,7 +867,7 @@
       let u = state.users.find(x => x.id === authUser.uid);
       if (!u) {
         const displayName = authUser.displayName || (authUser.email ? authUser.email.split("@")[0] : "کاربر گوگل");
-        u = { id: authUser.uid, name: displayName, email: authUser.email || "", balance: 1000 };
+        u = { id: authUser.uid, name: displayName, email: authUser.email || "", balance: 100 };
         state.users.push(u);
       }
       return u;
@@ -1389,7 +1389,7 @@
         const displayName = authUser.displayName || (authUser.email ? authUser.email.split("@")[0] : "کاربر گوگل");
         const existing = state.users.find(x => x.id === authUser.uid);
         if (!existing) {
-          const newUser = { id: authUser.uid, name: displayName, email: authUser.email || "", balance: 1000 };
+          const newUser = { id: authUser.uid, name: displayName, email: authUser.email || "", balance: 100 };
           state.users.push(newUser);
           await upsertUserDocInFirestore(newUser);
         } else {
