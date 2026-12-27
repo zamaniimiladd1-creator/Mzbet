@@ -1410,13 +1410,57 @@
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
 
-    getRedirectResult(auth).catch((e) => console.error("Redirect auth error:", e));
+    function isWebViewBrowser() {
+      const ua = navigator.userAgent || "";
+      return /FBAN|FBAV|Instagram|Line|Telegram|WhatsApp|Snapchat|wv|WebView/i.test(ua);
+    }
+
+    function mapGoogleAuthError(err) {
+      const code = err?.code || "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return "پنجره ورود گوگل بسته شد. دوباره تلاش کنید.";
+      }
+      if (code === "auth/unauthorized-domain") {
+        return "دامنه سایت در Firebase Authorized Domains ثبت نشده است.";
+      }
+      if (code === "auth/network-request-failed") {
+        return "خطای شبکه یا VPN در ورود گوگل. VPN را بررسی کنید.";
+      }
+      if (code === "auth/operation-not-allowed") {
+        return "ورود با گوگل در Firebase فعال نیست.";
+      }
+      if (code === "auth/invalid-credential" || code === "auth/account-exists-with-different-credential") {
+        return "اطلاعات ورود گوگل نامعتبر است.";
+      }
+      return "خطا در ورود با گوگل: " + (code || err?.message || "نامشخص");
+    }
+
+    getRedirectResult(auth).catch((e) => {
+      console.error("Redirect auth error:", e);
+      if (typeof showToast === "function") {
+        showToast("بازگشت از ورود گوگل ناموفق بود. لطفاً لینک را در Chrome یا Safari باز کنید.");
+      }
+    });
 
     window.mzbetGoogleLogin = async function () {
+      if (isWebViewBrowser()) {
+        showToast("در مرورگر داخلی اپ‌ها ورود گوگل ممکن است خطا دهد؛ لینک را در Chrome یا Safari باز کنید.");
+        return;
+      }
       try {
         await signInWithPopup(auth, provider);
       } catch (e) {
-        await signInWithRedirect(auth, provider);
+        const code = e?.code || "";
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirectErr) {
+            showToast(mapGoogleAuthError(redirectErr));
+            return;
+          }
+        }
+        showToast(mapGoogleAuthError(e));
       }
     };
 
