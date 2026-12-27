@@ -631,6 +631,22 @@
               balance: Number.isFinite(Number(d.balance)) ? Number(d.balance) : 100
             }));
           }
+        } else if (authUser) {
+          const selfRes = await fetch(`${base}/users/${encodeURIComponent(authUser.uid)}`, { headers, cache: "no-store" });
+          if (selfRes.ok) {
+            const selfDoc = docToObj(await selfRes.json());
+            if (selfDoc) {
+              const selfUser = {
+                id: selfDoc.id,
+                name: selfDoc.name || (selfDoc.email ? selfDoc.email.split("@")[0] : "کاربر گوگل"),
+                email: selfDoc.email || "",
+                balance: Number.isFinite(Number(selfDoc.balance)) ? Number(selfDoc.balance) : 100
+              };
+              const idx = state.users.findIndex(x => x.id === selfUser.id);
+              if (idx >= 0) state.users[idx] = selfUser;
+              else state.users.push(selfUser);
+            }
+          }
         }
 
         const betsRes = await fetch(`${base}/bets`, { headers, cache: "no-store" });
@@ -716,18 +732,21 @@
 
       const getRes = await fetch(`${base}/users/${encodeURIComponent(userObj.id)}`, { headers });
       if (getRes.status === 404) {
-        await fetch(`${base}/users?documentId=${encodeURIComponent(userObj.id)}`, {
+        const postRes = await fetch(`${base}/users?documentId=${encodeURIComponent(userObj.id)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...headers },
           body: JSON.stringify({ fields })
         });
-      } else if (isGoogleAdmin) {
-        await fetch(`${base}/users/${encodeURIComponent(userObj.id)}`, {
+        return postRes.ok;
+      } else if (isGoogleAdmin || (authUser && authUser.uid === userObj.id)) {
+        const patchRes = await fetch(`${base}/users/${encodeURIComponent(userObj.id)}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json", ...headers },
           body: JSON.stringify({ fields })
         });
+        return patchRes.ok;
       }
+      return false;
     }
 
     async function createBetDocInFirestore(betObj) {
@@ -1089,12 +1108,19 @@
         return;
       }
 
-      u.balance -= stake;
+      const prevBalance = u.balance;
+      u.balance = Math.max(0, Math.round(u.balance - stake));
+      const userUpdated = await upsertUserDocInFirestore(u);
+      if (!userUpdated) {
+        u.balance = prevBalance;
+        saveLocalAndRender();
+        showToast("خطا در کسر موجودی در Firestore (قوانین users/{uid} را بررسی کنید).");
+        return;
+      }
       state.bets.unshift(bet);
       slip = [];
       saveLocalAndRender();
-      await upsertUserDocInFirestore(u);
-      showToast("پیش‌بینی شما با حساب گوگل ثبت شد!");
+      showToast("پیش‌بینی شما با حساب گوگل ثبت و موجودی به‌روزرسانی شد!");
     }
 
     function oddBtnHtml(m, key, label) {
