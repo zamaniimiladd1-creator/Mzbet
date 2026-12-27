@@ -84,6 +84,16 @@
     }
     select:focus, input:focus { border-color: var(--accent); }
 
+    .user-chip {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #bfdbfe;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
     .balance-badge {
       background: rgba(16, 185, 129, 0.14);
       border: 1px solid rgba(16, 185, 129, 0.4);
@@ -249,6 +259,21 @@
     th { color: var(--text-muted); font-weight: 700; }
     .empty-state { text-align: center; padding: 28px 14px; color: var(--text-muted); font-size: 0.92rem; }
 
+    .notice-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -296,23 +321,29 @@
         <div class="logo">MZBET</div>
         <div class="brand-title">
           <h1>لیگ مجازی میلاد زمانی</h1>
-          <span>پیش‌بینی ورزشی با بازارهای کامل و شروع از ۱۰۰۰ امتیاز</span>
+          <span>ورود با گوگل برای همه، ثبت خودکار حساب و مدیریت اختصاصی ادمین</span>
         </div>
       </div>
 
       <div class="header-controls">
         <span id="syncStatus" class="sync-badge">در حال اتصال به Firestore...</span>
-        <select id="userSelect" onchange="handleUserChange()">
-          <option value="">انتخاب کاربر / تیم...</option>
+        <div id="currentUserChip" class="user-chip">مهمان (وارد نشده)</div>
+        <select id="adminViewUserSelect" style="display:none;" onchange="handleAdminViewUserChange()">
+          <option value="">مشاهده کاربر (ادمین)...</option>
         </select>
         <div id="balanceDisplay" class="balance-badge">موجودی: 0 امتیاز</div>
-        <button id="googleAuthBtn" class="btn btn-blue btn-sm" onclick="handleGoogleAuthClick()">ورود گوگل ادمین</button>
-        <button id="adminToggleBtn" class="btn btn-outline btn-sm" onclick="openAdminModal()">🔒 ورود مدیریت</button>
+        <button id="googleAuthBtn" class="btn btn-blue btn-sm" onclick="handleGoogleAuthClick()">ورود با گوگل</button>
+        <button id="adminToggleBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="openAdminPanel()">⚙️ پنل مدیریت</button>
       </div>
     </div>
   </header>
 
   <main>
+    <div id="loginBanner" class="notice-banner">
+      <span>برای ثبت نام خودکار، دریافت ۱۰۰۰ امتیاز اولیه و ثبت شرط با جیمیل خودتان، وارد حساب گوگل شوید.</span>
+      <button class="btn btn-primary btn-sm" onclick="handleGoogleAuthClick()">ورود سریع با گوگل</button>
+    </div>
+
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('matches', this)">بازی‌ها و پیش‌بینی</button>
       <button class="tab-btn" onclick="switchTab('history', this)">تاریخچه شرط‌ها</button>
@@ -378,18 +409,17 @@
     <section id="tab-admin" class="tab-content" style="display:none;">
       <div class="card">
         <div class="card-title">
-          <span>مدیریت امنیتی و همگام‌سازی آنلاین</span>
+          <span>مدیریت امنیتی و همگام‌سازی آنلاین (فقط ادمین)</span>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-blue btn-sm" onclick="handleGoogleAuthClick()">ورود/خروج گوگل (zamanimilad310@gmail.com)</button>
-            <button class="btn btn-outline btn-sm" onclick="changeAdminPassword()">تغییر رمز ادمین</button>
-            <button class="btn btn-red btn-sm" onclick="logoutAdmin()">قفل کردن پنل</button>
+            <button class="btn btn-green btn-sm" onclick="pushStateToFirestore(true)">همگام‌سازی فوری به Firestore</button>
+            <button class="btn btn-blue btn-sm" onclick="syncAllFromCloud(true)">دریافت تازه از کلود</button>
           </div>
         </div>
-        <p id="googleAuthStatus" style="font-size:0.84rem; color:#fbbf24; margin-bottom:8px;">
-          وضعیت ورود گوگل: وارد نشده (برای ذخیره در Firestore با zamanimilad310@gmail.com وارد شوید)
+        <p id="googleAuthStatus" style="font-size:0.84rem; color:#34d399; margin-bottom:8px;">
+          وضعیت ورود گوگل: متصل به حساب ادمین
         </p>
         <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
-          اطلاعات پروژه Firestore به صورت خودکار روی سند <code>league/state</code> همگام می‌شود تا همه کاربران روی لینک یک دیتابیس مشترک ببینند.
+          کاربران با حساب گوگل خودشان وارد می‌شوند، پروفایلشان در <code>users/{uid}</code> ثبت می‌شود و شرط‌هایشان در <code>bets</code> ذخیره می‌گردد. تسویه نهایی و نتایج فقط توسط شما انجام می‌شود.
         </p>
         <div class="form-grid">
           <div class="form-field">
@@ -401,26 +431,12 @@
             <input type="text" id="fbApiKey" placeholder="AIzaSy..." />
           </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-blue btn-sm" onclick="saveFirebaseConfig()">اتصال / ذخیره تنظیمات آنلاین</button>
-          <button class="btn btn-green btn-sm" onclick="pushStateToFirestore(true)">همگام‌سازی فوری به Firestore</button>
-        </div>
+        <button class="btn btn-blue btn-sm" onclick="saveFirebaseConfig()">ذخیره تنظیمات Firestore</button>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>افزودن کاربر / تیم جدید (شروع از ۱۰۰۰ امتیاز)</span></div>
-        <div class="form-grid">
-          <div class="form-field">
-            <label>نام کاربر یا تیم</label>
-            <input type="text" id="newUserName" placeholder="نام شرکت‌کننده..." />
-          </div>
-          <div class="form-field">
-            <label>موجودی اولیه (پیش‌فرض ۱۰۰۰)</label>
-            <input type="number" id="newUserBalance" value="1000" min="0" />
-          </div>
-        </div>
-        <button class="btn btn-green" onclick="addUser()">+ افزودن شرکت‌کننده</button>
-        <div id="adminUsersList" style="margin-top:14px;"></div>
+        <div class="card-title"><span>کاربران ثبت‌شده با گوگل (مدیریت موجودی)</span></div>
+        <div id="adminUsersList"></div>
       </div>
 
       <div class="card">
@@ -454,20 +470,6 @@
     مدیریت و پشتیبانی: <strong>میلاد زمانی</strong> | لیگ مجازی MZBET
   </footer>
 
-  <div id="adminModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="card-title">
-        <span>ورود به پنل مدیریت میلاد زمانی</span>
-        <button class="btn btn-outline btn-sm" onclick="closeModal('adminModal')">✕</button>
-      </div>
-      <div class="form-field" style="margin-bottom:12px;">
-        <label>رمز عبور مدیریت (پیش‌فرض: 1234)</label>
-        <input type="password" id="adminPassInput" placeholder="رمز عبور را وارد کنید..." onkeydown="if(event.key==='Enter') verifyAdmin()" />
-      </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="verifyAdmin()">ورود</button>
-    </div>
-  </div>
-
   <div id="resultModal" class="modal-backdrop">
     <div class="modal">
       <div class="card-title">
@@ -488,7 +490,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "mzbet_data_v3";
+    const STORAGE_KEY = "mzbet_data_v4";
     const FB_CONFIG_KEY = "mzbet_fb_config";
     const ADMIN_EMAIL = "zamanimilad310@gmail.com";
     const DEFAULT_FB_CONFIG = {
@@ -499,14 +501,15 @@
     let fbConfig = { ...DEFAULT_FB_CONFIG };
     let state = {
       updatedAt: 0,
-      adminPass: "1234",
       users: [],
       matches: [],
       bets: []
     };
 
-    let currentUserId = "";
-    let isAdmin = false;
+    let authUser = null;
+    let isGoogleAdmin = false;
+    window.mzbetIsGoogleAdmin = false;
+    let adminInspectUserId = "";
     let slip = [];
     let activeResultMatchId = null;
     let isSyncing = false;
@@ -520,67 +523,154 @@
     function normalizeState(parsed) {
       return {
         updatedAt: Number(parsed?.updatedAt) || 0,
-        adminPass: parsed?.adminPass || "1234",
         users: Array.isArray(parsed?.users) ? parsed.users : [],
         matches: Array.isArray(parsed?.matches) ? parsed.matches : [],
         bets: Array.isArray(parsed?.bets) ? parsed.bets : []
       };
     }
 
-    function getFirestoreDocUrl() {
+    function getFirestoreBaseUrl() {
       const pid = (fbConfig.projectId || "").trim();
       if (!pid) return null;
-      return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/league/state`;
+      return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents`;
     }
 
-    async function getAdminAuthHeaders() {
+    async function getAuthHeaders(requireAdmin = false) {
       if (typeof window.mzbetGetIdToken !== "function") return null;
-      const token = await window.mzbetGetIdToken();
+      const token = await window.mzbetGetIdToken(requireAdmin);
       if (!token) return null;
       return { Authorization: `Bearer ${token}` };
     }
 
-    async function pullStateFromFirestore() {
-      const url = getFirestoreDocUrl();
-      if (!url || isSyncing) return;
+    function toFirestoreValue(val) {
+      if (val === null || val === undefined) return { nullValue: null };
+      if (typeof val === "boolean") return { booleanValue: val };
+      if (typeof val === "number") {
+        return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+      }
+      if (typeof val === "string") return { stringValue: val };
+      if (Array.isArray(val)) {
+        return { arrayValue: { values: val.map(toFirestoreValue) } };
+      }
+      if (typeof val === "object") {
+        const fields = {};
+        Object.keys(val).forEach(k => {
+          fields[k] = toFirestoreValue(val[k]);
+        });
+        return { mapValue: { fields } };
+      }
+      return { stringValue: String(val) };
+    }
+
+    function fromFirestoreValue(v) {
+      if (!v || typeof v !== "object") return null;
+      if ("stringValue" in v) return v.stringValue;
+      if ("integerValue" in v) return Number(v.integerValue);
+      if ("doubleValue" in v) return Number(v.doubleValue);
+      if ("booleanValue" in v) return Boolean(v.booleanValue);
+      if ("nullValue" in v) return null;
+      if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromFirestoreValue);
+      if ("mapValue" in v) {
+        const out = {};
+        const f = v.mapValue.fields || {};
+        Object.keys(f).forEach(k => { out[k] = fromFirestoreValue(f[k]); });
+        return out;
+      }
+      return null;
+    }
+
+    function docToObj(doc) {
+      if (!doc || !doc.name) return null;
+      const id = doc.name.split("/").pop();
+      const obj = { id };
+      const f = doc.fields || {};
+      Object.keys(f).forEach(k => { obj[k] = fromFirestoreValue(f[k]); });
+      return obj;
+    }
+
+    async function pullLeagueState() {
+      const base = getFirestoreBaseUrl();
+      if (!base) return;
       try {
-        const res = await fetch(url, { cache: "no-store" });
-        if (res.status === 404) {
-          setSyncBadge("آماده ایجاد سند در Firestore", "");
-          return;
-        }
-        if (!res.ok) {
-          setSyncBadge("خطای خواندن Firestore", "err");
-          return;
-        }
+        const res = await fetch(`${base}/league/state`, { cache: "no-store" });
+        if (res.status === 404) return;
+        if (!res.ok) return;
         const doc = await res.json();
         const jsonStr = doc?.fields?.payload?.stringValue;
         if (!jsonStr) return;
-
-        const remoteState = normalizeState(JSON.parse(jsonStr));
-        if (remoteState.updatedAt > (state.updatedAt || 0)) {
-          state = remoteState;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderAll();
+        const remote = normalizeState(JSON.parse(jsonStr));
+        if (remote.updatedAt >= (state.updatedAt || 0)) {
+          state.matches = remote.matches;
+          state.updatedAt = remote.updatedAt;
+          if (!isGoogleAdmin) {
+            state.users = remote.users;
+            state.bets = remote.bets;
+          }
         }
-        setSyncBadge("متصل به Firestore (زنده)", "ok");
       } catch (e) {
-        console.error("Firestore pull error:", e);
+        console.error("pullLeagueState error:", e);
+      }
+    }
+
+    async function pullUsersAndBetsFromCollections() {
+      const base = getFirestoreBaseUrl();
+      if (!base || !authUser) return;
+      const headers = await getAuthHeaders(false);
+      if (!headers) return;
+
+      try {
+        const usersRes = await fetch(`${base}/users`, { headers, cache: "no-store" });
+        if (usersRes.ok) {
+          const uData = await usersRes.json();
+          const docs = (uData.documents || []).map(docToObj).filter(Boolean);
+          if (docs.length > 0) {
+            state.users = docs.map(d => ({
+              id: d.id,
+              name: d.name || (d.email ? d.email.split("@")[0] : "کاربر گوگل"),
+              email: d.email || "",
+              balance: Number.isFinite(Number(d.balance)) ? Number(d.balance) : 1000
+            }));
+          }
+        }
+
+        const betsRes = await fetch(`${base}/bets`, { headers, cache: "no-store" });
+        if (betsRes.ok) {
+          const bData = await betsRes.json();
+          const bDocs = (bData.documents || []).map(docToObj).filter(Boolean);
+          bDocs.sort((a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0));
+          state.bets = bDocs;
+        }
+      } catch (e) {
+        console.error("pullUsersAndBets error:", e);
+      }
+    }
+
+    async function syncAllFromCloud(showFeedback = false) {
+      if (isSyncing) return;
+      isSyncing = true;
+      try {
+        await pullLeagueState();
+        if (authUser) {
+          await pullUsersAndBetsFromCollections();
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+        setSyncBadge(authUser ? "متصل به Firestore (زنده)" : "خواندن زنده (ورود برای شرط)", "ok");
+        if (showFeedback) showToast("اطلاعات از کلود به‌روزرسانی شد.");
+      } catch (e) {
         setSyncBadge("قطع ارتباط با Firestore", "err");
+      } finally {
+        isSyncing = false;
       }
     }
 
     async function pushStateToFirestore(showFeedback = false) {
-      const url = getFirestoreDocUrl();
-      if (!url) {
-        if (showFeedback) showToast("Project ID تنظیم نشده است.");
-        return;
-      }
-
-      const authHeaders = await getAdminAuthHeaders();
-      if (!authHeaders) {
+      const base = getFirestoreBaseUrl();
+      if (!base) return;
+      const headers = await getAuthHeaders(true);
+      if (!headers) {
         setSyncBadge("نیاز به ورود گوگل ادمین", "err");
-        if (showFeedback) showToast(`ابتدا با ${ADMIN_EMAIL} وارد گوگل شوید.`);
+        if (showFeedback) showToast(`فقط ${ADMIN_EMAIL} مجاز به ذخیره در Firestore است.`);
         return;
       }
 
@@ -592,34 +682,109 @@
             updatedAt: { integerValue: String(state.updatedAt || Date.now()) }
           }
         };
-        const res = await fetch(url, {
+        const res = await fetch(`${base}/league/state`, {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            ...authHeaders
-          },
+          headers: { "Content-Type": "application/json", ...headers },
           body: JSON.stringify(body)
         });
         if (!res.ok) {
-          const errText = await res.text();
-          console.error("Firestore push failed:", res.status, errText);
           setSyncBadge("خطای ذخیره در Firestore", "err");
-          if (showFeedback) showToast("خطا در ارسال به Firestore (احراز هویت یا Rules را چک کنید).");
+          if (showFeedback) showToast("خطا در ذخیره سند league/state.");
           return;
         }
         setSyncBadge("همگام شد با Firestore", "ok");
-        if (showFeedback) showToast("اطلاعات در Firestore ذخیره شد.");
+        if (showFeedback) showToast("اطلاعات لیگ در Firestore ذخیره شد.");
       } catch (e) {
-        console.error("Firestore push error:", e);
         setSyncBadge("خطای شبکه در همگام‌سازی", "err");
-        if (showFeedback) showToast("خطای شبکه هنگام ارسال به Firestore.");
       } finally {
         isSyncing = false;
       }
     }
 
+    async function upsertUserDocInFirestore(userObj) {
+      const base = getFirestoreBaseUrl();
+      if (!base || !authUser) return;
+      const headers = await getAuthHeaders(false);
+      if (!headers) return;
+
+      const fields = {
+        name: toFirestoreValue(userObj.name),
+        email: toFirestoreValue(userObj.email || ""),
+        balance: toFirestoreValue(Number(userObj.balance ?? 1000)),
+        updatedAtMs: toFirestoreValue(Date.now())
+      };
+
+      const getRes = await fetch(`${base}/users/${encodeURIComponent(userObj.id)}`, { headers });
+      if (getRes.status === 404) {
+        await fetch(`${base}/users?documentId=${encodeURIComponent(userObj.id)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify({ fields })
+        });
+      } else if (isGoogleAdmin) {
+        await fetch(`${base}/users/${encodeURIComponent(userObj.id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify({ fields })
+        });
+      }
+    }
+
+    async function createBetDocInFirestore(betObj) {
+      const base = getFirestoreBaseUrl();
+      if (!base || !authUser) return false;
+      const headers = await getAuthHeaders(false);
+      if (!headers) return false;
+
+      const fields = {
+        userId: toFirestoreValue(betObj.userId),
+        userName: toFirestoreValue(betObj.userName),
+        userEmail: toFirestoreValue(betObj.userEmail || ""),
+        stake: toFirestoreValue(betObj.stake),
+        totalOdd: toFirestoreValue(betObj.totalOdd),
+        potentialWin: toFirestoreValue(betObj.potentialWin),
+        status: toFirestoreValue("pending"),
+        createdAt: toFirestoreValue(betObj.createdAt),
+        createdAtMs: toFirestoreValue(betObj.createdAtMs),
+        selections: toFirestoreValue(betObj.selections)
+      };
+
+      const res = await fetch(`${base}/bets?documentId=${encodeURIComponent(betObj.id)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({ fields })
+      });
+      return res.ok;
+    }
+
+    async function updateBetDocInFirestore(betObj) {
+      const base = getFirestoreBaseUrl();
+      if (!base || !isGoogleAdmin) return;
+      const headers = await getAuthHeaders(true);
+      if (!headers) return;
+
+      const fields = {
+        userId: toFirestoreValue(betObj.userId),
+        userName: toFirestoreValue(betObj.userName),
+        userEmail: toFirestoreValue(betObj.userEmail || ""),
+        stake: toFirestoreValue(betObj.stake),
+        totalOdd: toFirestoreValue(betObj.totalOdd),
+        potentialWin: toFirestoreValue(betObj.potentialWin),
+        status: toFirestoreValue(betObj.status),
+        createdAt: toFirestoreValue(betObj.createdAt),
+        createdAtMs: toFirestoreValue(betObj.createdAtMs || Date.now()),
+        selections: toFirestoreValue(betObj.selections)
+      };
+
+      await fetch(`${base}/bets/${encodeURIComponent(betObj.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({ fields })
+      });
+    }
+
     async function handleGoogleAuthClick() {
-      if (window.mzbetGoogleUser && window.mzbetGoogleUser.email === ADMIN_EMAIL) {
+      if (authUser) {
         if (typeof window.mzbetGoogleLogout === "function") {
           await window.mzbetGoogleLogout();
           showToast("از حساب گوگل خارج شدید.");
@@ -637,9 +802,7 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) state = normalizeState(JSON.parse(raw));
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) {}
 
       const fbRaw = localStorage.getItem(FB_CONFIG_KEY);
       if (fbRaw) {
@@ -651,144 +814,94 @@
           };
         } catch (e) {}
       }
-
       document.getElementById("fbProjectId").value = fbConfig.projectId || "";
       document.getElementById("fbApiKey").value = fbConfig.apiKey || "";
     }
 
-    function saveState(syncCloud = true) {
+    function saveLocalAndRender() {
       state.updatedAt = Date.now();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.error(e);
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       renderAll();
-      if (syncCloud) pushStateToFirestore(false);
     }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.style.display = "block";
-      setTimeout(() => { el.style.display = "none"; }, 3000);
+      setTimeout(() => { el.style.display = "none"; }, 3200);
     }
 
     function switchTab(name, btn) {
+      if (name === "admin" && !isGoogleAdmin) return;
       document.querySelectorAll(".tab-content").forEach(el => el.style.display = "none");
       document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
       document.getElementById("tab-" + name).style.display = "block";
       if (btn) btn.classList.add("active");
     }
 
+    function openAdminPanel() {
+      if (!isGoogleAdmin) return;
+      switchTab("admin", document.getElementById("adminTabBtn"));
+    }
+
     function openModal(id) { document.getElementById(id).classList.add("show"); }
     function closeModal(id) { document.getElementById(id).classList.remove("show"); }
 
-    function openAdminModal() {
-      if (isAdmin) {
-        switchTab("admin", document.getElementById("adminTabBtn"));
-        return;
-      }
-      document.getElementById("adminPassInput").value = "";
-      openModal("adminModal");
-    }
-
-    function verifyAdmin() {
-      const pass = document.getElementById("adminPassInput").value.trim();
-      if (pass === state.adminPass) {
-        isAdmin = true;
-        closeModal("adminModal");
-        document.getElementById("adminTabBtn").style.display = "inline-flex";
-        document.getElementById("adminToggleBtn").textContent = "🔓 پنل مدیریت باز است";
-        switchTab("admin", document.getElementById("adminTabBtn"));
-        showToast("با موفقیت وارد پنل مدیریت شدید.");
-      } else {
-        showToast("رمز عبور اشتباه است!");
-      }
-    }
-
-    function logoutAdmin() {
-      isAdmin = false;
-      document.getElementById("adminTabBtn").style.display = "none";
-      document.getElementById("adminToggleBtn").textContent = "🔒 ورود مدیریت";
-      switchTab("matches", document.querySelector(".tab-btn"));
-      showToast("پنل مدیریت قفل شد.");
-    }
-
-    function changeAdminPassword() {
-      if (!isAdmin) return;
-      const newPass = prompt("رمز عبور جدید ادمین را وارد کنید:", state.adminPass);
-      if (newPass && newPass.trim().length >= 3) {
-        state.adminPass = newPass.trim();
-        saveState(true);
-        showToast("رمز عبور با موفقیت تغییر کرد.");
-      }
-    }
-
     function saveFirebaseConfig() {
-      const projectId = document.getElementById("fbProjectId").value.trim() || DEFAULT_FB_CONFIG.projectId;
-      const apiKey = document.getElementById("fbApiKey").value.trim() || DEFAULT_FB_CONFIG.apiKey;
-      fbConfig = { projectId, apiKey };
+      if (!isGoogleAdmin) return;
+      fbConfig = {
+        projectId: document.getElementById("fbProjectId").value.trim() || DEFAULT_FB_CONFIG.projectId,
+        apiKey: document.getElementById("fbApiKey").value.trim() || DEFAULT_FB_CONFIG.apiKey
+      };
       localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fbConfig));
       showToast("تنظیمات ذخیره شد.");
-      pullStateFromFirestore();
-      pushStateToFirestore(false);
+      syncAllFromCloud(false);
     }
 
-    function addUser() {
-      if (!isAdmin) return;
-      const name = document.getElementById("newUserName").value.trim();
-      const balance = parseFloat(document.getElementById("newUserBalance").value);
-      if (!name) {
-        showToast("نام کاربر یا تیم را وارد کنید.");
-        return;
+    function canManageAdminActions() {
+      return Boolean(authUser && isGoogleAdmin);
+    }
+
+    function getActiveUserRecord() {
+      if (!authUser) return null;
+      let u = state.users.find(x => x.id === authUser.uid);
+      if (!u) {
+        const displayName = authUser.displayName || (authUser.email ? authUser.email.split("@")[0] : "کاربر گوگل");
+        u = { id: authUser.uid, name: displayName, email: authUser.email || "", balance: 1000 };
+        state.users.push(u);
       }
-      state.users.push({
-        id: "u_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-        name,
-        balance: isNaN(balance) ? 1000 : balance
-      });
-      document.getElementById("newUserName").value = "";
-      document.getElementById("newUserBalance").value = "1000";
-      saveState(true);
-      showToast("کاربر جدید اضافه شد.");
+      return u;
     }
 
-    function adjustBalance(userId, amount) {
-      if (!isAdmin) return;
+    function handleAdminViewUserChange() {
+      adminInspectUserId = document.getElementById("adminViewUserSelect").value;
+      updateBalanceDisplay();
+      renderHistory();
+    }
+
+    async function adjustBalance(userId) {
+      if (!canManageAdminActions()) return;
       const u = state.users.find(x => x.id === userId);
       if (!u) return;
-      const val = prompt(`مبلغ جدید برای ${u.name} (امتیاز):`, u.balance + amount);
+      const val = prompt(`موجودی جدید برای ${u.name} (${u.email}):`, u.balance);
       if (val !== null && !isNaN(parseFloat(val))) {
         u.balance = Math.max(0, Math.round(parseFloat(val)));
-        saveState(true);
-        showToast("موجودی به‌روزرسانی شد.");
+        saveLocalAndRender();
+        await upsertUserDocInFirestore(u);
+        await pushStateToFirestore(true);
       }
     }
 
-    function deleteUser(userId) {
-      if (!isAdmin) return;
-      if (!confirm("این کاربر حذف شود؟")) return;
-      state.users = state.users.filter(x => x.id !== userId);
-      if (currentUserId === userId) currentUserId = "";
-      saveState(true);
-    }
-
-    function addMatch() {
-      if (!isAdmin) return;
+    async function addMatch() {
+      if (!canManageAdminActions()) return;
       const home = document.getElementById("mHome").value.trim();
       const away = document.getElementById("mAway").value.trim();
       const time = document.getElementById("mTime").value.trim() || "زمان نامشخص";
-      if (!home || !away) {
-        showToast("نام هر دو تیم را وارد کنید.");
-        return;
-      }
+      if (!home || !away) { showToast("نام هر دو تیم را وارد کنید."); return; }
 
       const match = {
         id: "m_" + Date.now(),
-        home,
-        away,
-        time,
+        home, away, time,
         status: "open",
         result: null,
         odds: {
@@ -811,19 +924,21 @@
       document.getElementById("mHome").value = "";
       document.getElementById("mAway").value = "";
       document.getElementById("mTime").value = "";
-      saveState(true);
-      showToast("بازی جدید ثبت شد.");
+      saveLocalAndRender();
+      await pushStateToFirestore(true);
     }
 
-    function deleteMatch(matchId) {
-      if (!isAdmin) return;
+    async function deleteMatch(matchId) {
+      if (!canManageAdminActions()) return;
       if (!confirm("این بازی حذف شود؟")) return;
       state.matches = state.matches.filter(m => m.id !== matchId);
       slip = slip.filter(s => s.matchId !== matchId);
-      saveState(true);
+      saveLocalAndRender();
+      await pushStateToFirestore(true);
     }
 
     function openResultModal(matchId) {
+      if (!canManageAdminActions()) return;
       const m = state.matches.find(x => x.id === matchId);
       if (!m) return;
       activeResultMatchId = matchId;
@@ -855,7 +970,8 @@
       }
     }
 
-    function submitMatchResult() {
+    async function submitMatchResult() {
+      if (!canManageAdminActions()) return;
       const m = state.matches.find(x => x.id === activeResultMatchId);
       if (!m) return;
 
@@ -868,6 +984,9 @@
 
       m.result = res;
       m.status = "finished";
+
+      const touchedUsers = new Set();
+      const touchedBets = [];
 
       state.bets.forEach(bet => {
         if (bet.status !== "pending") return;
@@ -885,36 +1004,44 @@
         if (allWon) {
           bet.status = "won";
           const u = state.users.find(x => x.id === bet.userId);
-          if (u) u.balance = Math.round(u.balance + bet.potentialWin);
+          if (u) {
+            u.balance = Math.round(u.balance + bet.potentialWin);
+            touchedUsers.add(u);
+          }
         } else {
           bet.status = "lost";
         }
+        touchedBets.push(bet);
       });
 
       closeModal("resultModal");
       slip = slip.filter(s => s.matchId !== m.id);
-      saveState(true);
-      showToast("نتیجه بازی ثبت و شرط‌ها تسویه شدند.");
-    }
+      saveLocalAndRender();
 
-    function handleUserChange() {
-      currentUserId = document.getElementById("userSelect").value;
-      updateBalanceDisplay();
+      for (const b of touchedBets) await updateBetDocInFirestore(b);
+      for (const u of touchedUsers) await upsertUserDocInFirestore(u);
+      await pushStateToFirestore(true);
+      showToast("نتیجه ثبت و شرط‌ها تسویه شدند.");
     }
 
     function updateBalanceDisplay() {
-      const u = state.users.find(x => x.id === currentUserId);
+      if (!authUser) {
+        document.getElementById("balanceDisplay").textContent = "موجودی: 0 امتیاز";
+        return;
+      }
+      const targetId = (isGoogleAdmin && adminInspectUserId) ? adminInspectUserId : authUser.uid;
+      const u = state.users.find(x => x.id === targetId) || getActiveUserRecord();
       document.getElementById("balanceDisplay").textContent = `موجودی: ${u ? u.balance.toLocaleString("fa-IR") : "0"} امتیاز`;
     }
 
     function toggleSelection(matchId, pickKey, label, odd) {
+      if (!authUser) { showToast("ابتدا با حساب گوگل وارد شوید."); return; }
       const m = state.matches.find(x => x.id === matchId);
       if (!m || m.status !== "open") return;
 
       const idx = slip.findIndex(s => s.matchId === matchId && s.pickKey === pickKey);
-      if (idx >= 0) {
-        slip.splice(idx, 1);
-      } else {
+      if (idx >= 0) slip.splice(idx, 1);
+      else {
         slip = slip.filter(s => s.matchId !== matchId);
         slip.push({ matchId, matchLabel: `${m.home} - ${m.away}`, pickKey, label, odd: parseFloat(odd) });
       }
@@ -931,9 +1058,10 @@
       document.getElementById("potentialWin").textContent = `${Math.round(totalOdd * stake).toLocaleString("fa-IR")} امتیاز`;
     }
 
-    function placeBet() {
-      const u = state.users.find(x => x.id === currentUserId);
-      if (!u) { showToast("ابتدا کاربر/تیم خود را از بالای صفحه انتخاب کنید."); return; }
+    async function placeBet() {
+      if (!authUser) { showToast("ابتدا با حساب گوگل وارد شوید."); return; }
+      const u = getActiveUserRecord();
+      if (!u) return;
       if (slip.length === 0) { showToast("برگه پیش‌بینی خالی است."); return; }
       const stake = Math.round(parseFloat(document.getElementById("betStake").value) || 0);
       if (stake <= 0 || stake > u.balance) { showToast("مبلغ شرط نامعتبر است یا موجودی کافی نیست."); return; }
@@ -941,42 +1069,37 @@
       const totalOdd = slip.reduce((acc, s) => acc * s.odd, 1);
       const potentialWin = Math.round(stake * totalOdd);
 
-      u.balance -= stake;
-      state.bets.unshift({
-        id: "b_" + Date.now(),
-        userId: u.id,
+      const bet = {
+        id: `b_${authUser.uid}_${Date.now()}`,
+        userId: authUser.uid,
         userName: u.name,
+        userEmail: authUser.email || "",
         stake,
         totalOdd: Number(totalOdd.toFixed(2)),
         potentialWin,
         status: "pending",
         createdAt: new Date().toLocaleString("fa-IR"),
+        createdAtMs: Date.now(),
         selections: [...slip]
-      });
+      };
 
+      const ok = await createBetDocInFirestore(bet);
+      if (!ok) {
+        showToast("خطا در ثبت شرط در Firestore (Rules را بررسی کنید).");
+        return;
+      }
+
+      u.balance -= stake;
+      state.bets.unshift(bet);
       slip = [];
-      saveState(true);
-      showToast("پیش‌بینی شما با موفقیت ثبت شد!");
-    }
-
-    function renderUsersDropdown() {
-      const sel = document.getElementById("userSelect");
-      const prev = currentUserId;
-      sel.innerHTML = `<option value="">انتخاب کاربر / تیم...</option>`;
-      state.users.forEach(u => {
-        const opt = document.createElement("option");
-        opt.value = u.id;
-        opt.textContent = `${u.name} (${u.balance.toLocaleString("fa-IR")} امتیاز)`;
-        sel.appendChild(opt);
-      });
-      if (state.users.some(u => u.id === prev)) sel.value = prev;
-      else currentUserId = "";
-      updateBalanceDisplay();
+      saveLocalAndRender();
+      await upsertUserDocInFirestore(u);
+      showToast("پیش‌بینی شما با حساب گوگل ثبت شد!");
     }
 
     function oddBtnHtml(m, key, label) {
       const isSelected = slip.some(s => s.matchId === m.id && s.pickKey === key);
-      const disabled = m.status !== "open" ? "disabled" : "";
+      const disabled = (m.status !== "open" || !authUser) ? "disabled" : "";
       const val = Number(m.odds[key] || 1.0).toFixed(2);
       return `<button class="odd-btn ${isSelected ? "selected" : ""}" ${disabled} onclick="toggleSelection('${m.id}','${key}','${label}',${val})">
         <span>${label}</span>
@@ -988,7 +1111,7 @@
       const el = document.getElementById("matchesList");
       document.getElementById("matchCount").textContent = `${state.matches.length} بازی`;
       if (state.matches.length === 0) {
-        el.innerHTML = `<div class="empty-state">هنوز هیچ بازی‌ای ثبت نشده است. ادمین می‌تواند از پنل مدیریت بازی‌ها را اضافه کند.</div>`;
+        el.innerHTML = `<div class="empty-state">هنوز هیچ بازی‌ای ثبت نشده است.</div>`;
         return;
       }
 
@@ -1000,8 +1123,8 @@
               <span class="status-pill ${m.status === "open" ? "status-open" : "status-finished"}">
                 ${m.status === "open" ? "در انتظار پیش‌بینی" : "پایان‌یافته"}
               </span>
-              <button class="btn btn-blue btn-sm" onclick="openResultModal('${m.id}')">ثبت نتیجه / آمار</button>
-              ${isAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteMatch('${m.id}')">حذف</button>` : ""}
+              ${canManageAdminActions() ? `<button class="btn btn-blue btn-sm" onclick="openResultModal('${m.id}')">ثبت نتیجه / آمار</button>` : ""}
+              ${canManageAdminActions() ? `<button class="btn btn-red btn-sm" onclick="deleteMatch('${m.id}')">حذف</button>` : ""}
             </div>
           </div>
 
@@ -1055,7 +1178,7 @@
       const box = document.getElementById("slipItems");
       const sum = document.getElementById("slipSummary");
       if (slip.length === 0) {
-        box.innerHTML = `<div class="empty-state">روی ضریب یکی از بازی‌ها کلیک کنید</div>`;
+        box.innerHTML = `<div class="empty-state">${authUser ? "روی ضریب یکی از بازی‌ها کلیک کنید" : "برای ثبت شرط با گوگل وارد شوید"}</div>`;
         sum.style.display = "none";
         return;
       }
@@ -1077,7 +1200,15 @@
 
     function renderHistory() {
       const el = document.getElementById("historyContainer");
-      if (state.bets.length === 0) {
+      if (!authUser) {
+        el.innerHTML = `<div class="empty-state">برای دیدن تاریخچه شرط‌های خود با گوگل وارد شوید.</div>`;
+        return;
+      }
+      const visibleBets = isGoogleAdmin
+        ? (adminInspectUserId ? state.bets.filter(b => b.userId === adminInspectUserId) : state.bets)
+        : state.bets.filter(b => b.userId === authUser.uid);
+
+      if (visibleBets.length === 0) {
         el.innerHTML = `<div class="empty-state">هنوز هیچ پیش‌بینی ثبت نشده است.</div>`;
         return;
       }
@@ -1088,13 +1219,13 @@
               <tr><th>کاربر</th><th>انتخاب‌ها</th><th>مبلغ</th><th>ضریب کل</th><th>برد احتمالی</th><th>وضعیت</th></tr>
             </thead>
             <tbody>
-              ${state.bets.map(b => `
+              ${visibleBets.map(b => `
                 <tr>
                   <td><strong>${b.userName}</strong><br><span style="font-size:0.74rem;color:var(--text-muted);">${b.createdAt}</span></td>
-                  <td>${b.selections.map(s => `<div>• ${s.matchLabel}: <strong>${s.label}</strong> (${s.odd})</div>`).join("")}</td>
-                  <td>${b.stake.toLocaleString("fa-IR")}</td>
+                  <td>${(b.selections || []).map(s => `<div>• ${s.matchLabel}: <strong>${s.label}</strong> (${s.odd})</div>`).join("")}</td>
+                  <td>${Number(b.stake || 0).toLocaleString("fa-IR")}</td>
                   <td style="color:#fbbf24;font-weight:700;">${b.totalOdd}</td>
-                  <td style="color:#34d399;font-weight:700;">${b.potentialWin.toLocaleString("fa-IR")}</td>
+                  <td style="color:#34d399;font-weight:700;">${Number(b.potentialWin || 0).toLocaleString("fa-IR")}</td>
                   <td>
                     ${b.status === "pending" ? `<span class="status-pill" style="background:rgba(245,158,11,0.2);color:#fbbf24;">در انتظار</span>` : ""}
                     ${b.status === "won" ? `<span class="status-pill status-open">برد ✅</span>` : ""}
@@ -1111,19 +1242,19 @@
     function renderLeaderboard() {
       const el = document.getElementById("leaderboardContainer");
       if (state.users.length === 0) {
-        el.innerHTML = `<div class="empty-state">هنوز هیچ کاربری اضافه نشده است.</div>`;
+        el.innerHTML = `<div class="empty-state">هنوز کاربری ثبت نشده است.</div>`;
         return;
       }
       const sorted = [...state.users].sort((a, b) => b.balance - a.balance);
       el.innerHTML = `
         <table>
-          <thead><tr><th>رتبه</th><th>نام تیم / کاربر</th><th>امتیاز فعلی</th></tr></thead>
+          <thead><tr><th>رتبه</th><th>نام کاربر (گوگل)</th><th>امتیاز فعلی</th></tr></thead>
           <tbody>
             ${sorted.map((u, i) => `
               <tr>
                 <td><strong>#${i + 1}</strong></td>
                 <td>${u.name}</td>
-                <td style="color:#34d399;font-weight:800;">${u.balance.toLocaleString("fa-IR")} امتیاز</td>
+                <td style="color:#34d399;font-weight:800;">${Number(u.balance || 0).toLocaleString("fa-IR")} امتیاز</td>
               </tr>
             `).join("")}
           </tbody>
@@ -1133,22 +1264,31 @@
 
     function renderAdminUsers() {
       const el = document.getElementById("adminUsersList");
+      const sel = document.getElementById("adminViewUserSelect");
+      if (!isGoogleAdmin) {
+        sel.style.display = "none";
+        el.innerHTML = "";
+        return;
+      }
+      sel.style.display = "inline-block";
+      sel.innerHTML = `<option value="">همه کاربران (ادمین)</option>` + state.users.map(u =>
+        `<option value="${u.id}" ${adminInspectUserId === u.id ? "selected" : ""}>${u.name} (${u.balance})</option>`
+      ).join("");
+
       if (state.users.length === 0) {
-        el.innerHTML = `<div class="empty-state">هنوز شرکت‌کننده‌ای ثبت نشده است.</div>`;
+        el.innerHTML = `<div class="empty-state">هنوز کاربری با گوگل وارد نشده است.</div>`;
         return;
       }
       el.innerHTML = `
         <table>
-          <thead><tr><th>نام</th><th>موجودی</th><th>عملیات</th></tr></thead>
+          <thead><tr><th>نام</th><th>ایمیل</th><th>موجودی</th><th>عملیات</th></tr></thead>
           <tbody>
             ${state.users.map(u => `
               <tr>
                 <td>${u.name}</td>
-                <td>${u.balance.toLocaleString("fa-IR")} امتیاز</td>
-                <td style="display:flex; gap:6px;">
-                  <button class="btn btn-blue btn-sm" onclick="adjustBalance('${u.id}', 0)">تغییر موجودی</button>
-                  <button class="btn btn-red btn-sm" onclick="deleteUser('${u.id}')">حذف</button>
-                </td>
+                <td style="font-size:0.78rem;color:var(--text-muted);">${u.email || "-"}</td>
+                <td>${Number(u.balance || 0).toLocaleString("fa-IR")} امتیاز</td>
+                <td><button class="btn btn-blue btn-sm" onclick="adjustBalance('${u.id}')">تغییر موجودی</button></td>
               </tr>
             `).join("")}
           </tbody>
@@ -1156,8 +1296,32 @@
       `;
     }
 
+    function renderHeaderAuthUI() {
+      const chip = document.getElementById("currentUserChip");
+      const banner = document.getElementById("loginBanner");
+      const authBtn = document.getElementById("googleAuthBtn");
+      const adminTabBtn = document.getElementById("adminTabBtn");
+      const adminToggleBtn = document.getElementById("adminToggleBtn");
+
+      if (!authUser) {
+        chip.textContent = "مهمان (وارد نشده)";
+        banner.style.display = "flex";
+        authBtn.textContent = "ورود با گوگل";
+        adminTabBtn.style.display = "none";
+        adminToggleBtn.style.display = "none";
+      } else {
+        const u = getActiveUserRecord();
+        chip.textContent = `👤 ${u ? u.name : authUser.email}`;
+        banner.style.display = "none";
+        authBtn.textContent = "خروج از گوگل";
+        adminTabBtn.style.display = isGoogleAdmin ? "inline-flex" : "none";
+        adminToggleBtn.style.display = isGoogleAdmin ? "inline-flex" : "none";
+      }
+    }
+
     function renderAll() {
-      renderUsersDropdown();
+      renderHeaderAuthUI();
+      updateBalanceDisplay();
       renderMatches();
       renderSlip();
       renderHistory();
@@ -1167,8 +1331,8 @@
 
     loadState();
     renderAll();
-    pullStateFromFirestore();
-    setInterval(pullStateFromFirestore, 6000);
+    syncAllFromCloud(false);
+    setInterval(() => syncAllFromCloud(false), 7000);
   </script>
 
   <script type="module">
@@ -1209,34 +1373,44 @@
       await signOut(auth);
     };
 
-    window.mzbetGetIdToken = async function () {
+    window.mzbetGetIdToken = async function (requireAdmin = false) {
       const user = auth.currentUser;
-      if (!user || !user.emailVerified || user.email !== ADMIN_EMAIL) return null;
+      if (!user || !user.emailVerified) return null;
+      if (requireAdmin && user.email !== ADMIN_EMAIL) return null;
       return await user.getIdToken();
     };
 
-    onAuthStateChanged(auth, (user) => {
-      window.mzbetGoogleUser = user || null;
-      const isValidAdmin = Boolean(user && user.emailVerified && user.email === ADMIN_EMAIL);
+    onAuthStateChanged(auth, async (user) => {
+      authUser = user || null;
+      isGoogleAdmin = Boolean(user && user.emailVerified && user.email === ADMIN_EMAIL);
+      window.mzbetIsGoogleAdmin = isGoogleAdmin;
 
-      const authBtn = document.getElementById("googleAuthBtn");
-      const statusEl = document.getElementById("googleAuthStatus");
-
-      if (isValidAdmin) {
-        if (authBtn) authBtn.textContent = "✅ خروج گوگل ادمین";
-        if (statusEl) {
-          statusEl.textContent = `وضعیت ورود گوگل: متصل (${user.email})`;
-          statusEl.style.color = "#34d399";
+      if (authUser) {
+        const displayName = authUser.displayName || (authUser.email ? authUser.email.split("@")[0] : "کاربر گوگل");
+        const existing = state.users.find(x => x.id === authUser.uid);
+        if (!existing) {
+          const newUser = { id: authUser.uid, name: displayName, email: authUser.email || "", balance: 1000 };
+          state.users.push(newUser);
+          await upsertUserDocInFirestore(newUser);
+        } else {
+          existing.name = displayName;
+          existing.email = authUser.email || existing.email;
         }
+        await syncAllFromCloud(false);
       } else {
-        if (authBtn) authBtn.textContent = "ورود گوگل ادمین";
-        if (statusEl) {
-          statusEl.textContent = user
-            ? `حساب ${user.email} مجاز به نوشتن نیست (فقط ${ADMIN_EMAIL})`
-            : `وضعیت ورود گوگل: وارد نشده (برای ذخیره در Firestore با ${ADMIN_EMAIL} وارد شوید)`;
-          statusEl.style.color = "#fbbf24";
+        adminInspectUserId = "";
+        slip = [];
+        const activeTab = document.querySelector(".tab-content[style*='display: block']");
+        if (activeTab && activeTab.id === "tab-admin") {
+          switchTab("matches", document.querySelector(".tab-btn"));
         }
       }
+
+      const statusEl = document.getElementById("googleAuthStatus");
+      if (statusEl && isGoogleAdmin) {
+        statusEl.textContent = `وضعیت ورود گوگل: متصل به ادمین (${authUser.email})`;
+      }
+      renderAll();
     });
   </script>
 </body>
