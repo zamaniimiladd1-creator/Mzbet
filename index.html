@@ -214,6 +214,7 @@
     .status-pill { font-size: 0.75rem; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
     .status-open { background: rgba(16, 185, 129, 0.2); color: #34d399; }
     .status-finished { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .status-locked { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
 
     .market-group { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
     .market-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 700; }
@@ -956,6 +957,20 @@
       await pushStateToFirestore(true);
     }
 
+    async function toggleMatchLock(matchId) {
+      if (!canManageAdminActions()) return;
+      const m = state.matches.find(x => x.id === matchId);
+      if (!m || m.status === "finished") return;
+
+      m.status = (m.status === "locked") ? "open" : "locked";
+      if (m.status === "locked") {
+        slip = slip.filter(s => s.matchId !== matchId);
+      }
+      saveLocalAndRender();
+      await pushStateToFirestore(true);
+      showToast(m.status === "locked" ? "بازی بسته شد؛ امکان ثبت شرط جدید غیرفعال است." : "بازی دوباره برای شرط‌بندی باز شد.");
+    }
+
     function openResultModal(matchId) {
       if (!canManageAdminActions()) return;
       const m = state.matches.find(x => x.id === matchId);
@@ -1081,7 +1096,12 @@
       if (!authUser) { showToast("ابتدا با حساب گوگل وارد شوید."); return; }
       const u = getActiveUserRecord();
       if (!u) return;
-      if (slip.length === 0) { showToast("برگه پیش‌بینی خالی است."); return; }
+      slip = slip.filter(s => {
+        const mm = state.matches.find(x => x.id === s.matchId);
+        return mm && mm.status === "open";
+      });
+      renderSlip();
+      if (slip.length === 0) { showToast("بازی انتخاب‌شده بسته یا تمام شده است."); return; }
       const stake = Math.round(parseFloat(document.getElementById("betStake").value) || 0);
       if (stake <= 0 || stake > u.balance) { showToast("مبلغ شرط نامعتبر است یا موجودی کافی نیست."); return; }
 
@@ -1146,9 +1166,10 @@
           <div class="match-header">
             <span>🕒 ${m.time}</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              <span class="status-pill ${m.status === "open" ? "status-open" : "status-finished"}">
-                ${m.status === "open" ? "در انتظار پیش‌بینی" : "پایان‌یافته"}
+              <span class="status-pill ${m.status === "open" ? "status-open" : (m.status === "locked" ? "status-locked" : "status-finished")}">
+                ${m.status === "open" ? "در انتظار پیش‌بینی" : (m.status === "locked" ? "بسته شده (شروع شده)" : "پایان‌یافته")}
               </span>
+              ${canManageAdminActions() && m.status !== "finished" ? `<button class="btn btn-outline btn-sm" onclick="toggleMatchLock('${m.id}')">${m.status === "locked" ? "باز کردن بازی" : "بستن بازی"}</button>` : ""}
               ${canManageAdminActions() ? `<button class="btn btn-blue btn-sm" onclick="openResultModal('${m.id}')">ثبت نتیجه / آمار</button>` : ""}
               ${canManageAdminActions() ? `<button class="btn btn-red btn-sm" onclick="deleteMatch('${m.id}')">حذف</button>` : ""}
             </div>
