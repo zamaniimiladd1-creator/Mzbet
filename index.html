@@ -1435,28 +1435,10 @@
       return "خطا در ورود با گوگل: " + (code || err?.message || "نامشخص");
     }
 
-    function clearFirebaseAuthStorage() {
-      try {
-        const keysToRemove = [];
-        for (let i = 0; i < sessionStorage.length; i++) {
-          const k = sessionStorage.key(i);
-          if (k && (k.includes("firebase") || k.includes("authUser"))) keysToRemove.push(k);
-        }
-        keysToRemove.forEach(k => sessionStorage.removeItem(k));
-      } catch (e) {}
-    }
-
-    function isMobileDevice() {
-      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
-    }
-
-    provider.setCustomParameters({ prompt: "select_account" });
-
     getRedirectResult(auth).catch((e) => {
       console.error("Redirect auth error:", e);
-      clearFirebaseAuthStorage();
       if (typeof showToast === "function") {
-        showToast("نشست ورود گوگل منقضی یا نامعتبر بود؛ یک بار دیگر دکمه ورود را بزنید.");
+        showToast("بازگشت از ورود گوگل ناموفق بود. لطفاً لینک را در Chrome یا Safari باز کنید.");
       }
     });
 
@@ -1465,25 +1447,15 @@
         showToast("در مرورگر داخلی اپ‌ها ورود گوگل ممکن است خطا دهد؛ لینک را در Chrome یا Safari باز کنید.");
         return;
       }
-      clearFirebaseAuthStorage();
       try {
-        if (isMobileDevice()) {
-          await signInWithRedirect(auth, provider);
-          return;
-        }
         await signInWithPopup(auth, provider);
       } catch (e) {
         const code = e?.code || "";
-        if (
-          code === "auth/popup-blocked" ||
-          code === "auth/operation-not-supported-in-this-environment" ||
-          code === "auth/cancelled-popup-request"
-        ) {
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
           try {
             await signInWithRedirect(auth, provider);
             return;
           } catch (redirectErr) {
-            clearFirebaseAuthStorage();
             showToast(mapGoogleAuthError(redirectErr));
             return;
           }
