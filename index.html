@@ -306,6 +306,7 @@
           <option value="">انتخاب کاربر / تیم...</option>
         </select>
         <div id="balanceDisplay" class="balance-badge">موجودی: 0 امتیاز</div>
+        <button id="googleAuthBtn" class="btn btn-blue btn-sm" onclick="handleGoogleAuthClick()">ورود گوگل ادمین</button>
         <button id="adminToggleBtn" class="btn btn-outline btn-sm" onclick="openAdminModal()">🔒 ورود مدیریت</button>
       </div>
     </div>
@@ -378,11 +379,15 @@
       <div class="card">
         <div class="card-title">
           <span>مدیریت امنیتی و همگام‌سازی آنلاین</span>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-blue btn-sm" onclick="handleGoogleAuthClick()">ورود/خروج گوگل (zamanimilad310@gmail.com)</button>
             <button class="btn btn-outline btn-sm" onclick="changeAdminPassword()">تغییر رمز ادمین</button>
             <button class="btn btn-red btn-sm" onclick="logoutAdmin()">قفل کردن پنل</button>
           </div>
         </div>
+        <p id="googleAuthStatus" style="font-size:0.84rem; color:#fbbf24; margin-bottom:8px;">
+          وضعیت ورود گوگل: وارد نشده (برای ذخیره در Firestore با zamanimilad310@gmail.com وارد شوید)
+        </p>
         <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
           اطلاعات پروژه Firestore به صورت خودکار روی سند <code>league/state</code> همگام می‌شود تا همه کاربران روی لینک یک دیتابیس مشترک ببینند.
         </p>
@@ -485,9 +490,10 @@
   <script>
     const STORAGE_KEY = "mzbet_data_v3";
     const FB_CONFIG_KEY = "mzbet_fb_config";
+    const ADMIN_EMAIL = "zamanimilad310@gmail.com";
     const DEFAULT_FB_CONFIG = {
       projectId: "mzbet-cfc5d",
-      apiKey: ""
+      apiKey: "AIzaSyDm9Z8CjeJa-9_PbsjUa7PW_ef8DMPAbyg"
     };
 
     let fbConfig = { ...DEFAULT_FB_CONFIG };
@@ -524,9 +530,14 @@
     function getFirestoreDocUrl() {
       const pid = (fbConfig.projectId || "").trim();
       if (!pid) return null;
-      const key = (fbConfig.apiKey || "").trim();
-      const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/league/state`;
-      return key ? `${base}?key=${encodeURIComponent(key)}` : base;
+      return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/league/state`;
+    }
+
+    async function getAdminAuthHeaders() {
+      if (typeof window.mzbetGetIdToken !== "function") return null;
+      const token = await window.mzbetGetIdToken();
+      if (!token) return null;
+      return { Authorization: `Bearer ${token}` };
     }
 
     async function pullStateFromFirestore() {
@@ -565,6 +576,14 @@
         if (showFeedback) showToast("Project ID تنظیم نشده است.");
         return;
       }
+
+      const authHeaders = await getAdminAuthHeaders();
+      if (!authHeaders) {
+        setSyncBadge("نیاز به ورود گوگل ادمین", "err");
+        if (showFeedback) showToast(`ابتدا با ${ADMIN_EMAIL} وارد گوگل شوید.`);
+        return;
+      }
+
       isSyncing = true;
       try {
         const body = {
@@ -575,14 +594,17 @@
         };
         const res = await fetch(url, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...authHeaders
+          },
           body: JSON.stringify(body)
         });
         if (!res.ok) {
           const errText = await res.text();
           console.error("Firestore push failed:", res.status, errText);
           setSyncBadge("خطای ذخیره در Firestore", "err");
-          if (showFeedback) showToast("خطا در ارسال به Firestore (Rules یا کلید را چک کنید).");
+          if (showFeedback) showToast("خطا در ارسال به Firestore (احراز هویت یا Rules را چک کنید).");
           return;
         }
         setSyncBadge("همگام شد با Firestore", "ok");
@@ -593,6 +615,21 @@
         if (showFeedback) showToast("خطای شبکه هنگام ارسال به Firestore.");
       } finally {
         isSyncing = false;
+      }
+    }
+
+    async function handleGoogleAuthClick() {
+      if (window.mzbetGoogleUser && window.mzbetGoogleUser.email === ADMIN_EMAIL) {
+        if (typeof window.mzbetGoogleLogout === "function") {
+          await window.mzbetGoogleLogout();
+          showToast("از حساب گوگل خارج شدید.");
+        }
+        return;
+      }
+      if (typeof window.mzbetGoogleLogin === "function") {
+        await window.mzbetGoogleLogin();
+      } else {
+        showToast("ماژول ورود گوگل هنوز آماده نشده است.");
       }
     }
 
@@ -690,7 +727,7 @@
 
     function saveFirebaseConfig() {
       const projectId = document.getElementById("fbProjectId").value.trim() || DEFAULT_FB_CONFIG.projectId;
-      const apiKey = document.getElementById("fbApiKey").value.trim();
+      const apiKey = document.getElementById("fbApiKey").value.trim() || DEFAULT_FB_CONFIG.apiKey;
       fbConfig = { projectId, apiKey };
       localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fbConfig));
       showToast("تنظیمات ذخیره شد.");
@@ -1132,6 +1169,75 @@
     renderAll();
     pullStateFromFirestore();
     setInterval(pullStateFromFirestore, 6000);
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: fbConfig.apiKey || "AIzaSyDm9Z8CjeJa-9_PbsjUa7PW_ef8DMPAbyg",
+      authDomain: `${fbConfig.projectId || "mzbet-cfc5d"}.firebaseapp.com`,
+      projectId: fbConfig.projectId || "mzbet-cfc5d",
+      storageBucket: `${fbConfig.projectId || "mzbet-cfc5d"}.firebasestorage.app`,
+      messagingSenderId: "1076607136017"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    getRedirectResult(auth).catch((e) => console.error("Redirect auth error:", e));
+
+    window.mzbetGoogleLogin = async function () {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        await signInWithRedirect(auth, provider);
+      }
+    };
+
+    window.mzbetGoogleLogout = async function () {
+      await signOut(auth);
+    };
+
+    window.mzbetGetIdToken = async function () {
+      const user = auth.currentUser;
+      if (!user || !user.emailVerified || user.email !== ADMIN_EMAIL) return null;
+      return await user.getIdToken();
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      window.mzbetGoogleUser = user || null;
+      const isValidAdmin = Boolean(user && user.emailVerified && user.email === ADMIN_EMAIL);
+
+      const authBtn = document.getElementById("googleAuthBtn");
+      const statusEl = document.getElementById("googleAuthStatus");
+
+      if (isValidAdmin) {
+        if (authBtn) authBtn.textContent = "✅ خروج گوگل ادمین";
+        if (statusEl) {
+          statusEl.textContent = `وضعیت ورود گوگل: متصل (${user.email})`;
+          statusEl.style.color = "#34d399";
+        }
+      } else {
+        if (authBtn) authBtn.textContent = "ورود گوگل ادمین";
+        if (statusEl) {
+          statusEl.textContent = user
+            ? `حساب ${user.email} مجاز به نوشتن نیست (فقط ${ADMIN_EMAIL})`
+            : `وضعیت ورود گوگل: وارد نشده (برای ذخیره در Firestore با ${ADMIN_EMAIL} وارد شوید)`;
+          statusEl.style.color = "#fbbf24";
+        }
+      }
+    });
   </script>
 </body>
 </html>
