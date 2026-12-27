@@ -491,7 +491,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "mzbet_data_v4";
+    const STORAGE_KEY = "mzbet_data_v5";
     const FB_CONFIG_KEY = "mzbet_fb_config";
     const ADMIN_EMAIL = "zamanimilad310@gmail.com";
     const DEFAULT_FB_CONFIG = {
@@ -603,6 +603,10 @@
         if (remote.updatedAt >= (state.updatedAt || 0)) {
           state.matches = remote.matches;
           state.updatedAt = remote.updatedAt;
+          slip = slip.filter(s => {
+            const mm = state.matches.find(x => x.id === s.matchId);
+            return mm && mm.status === "open";
+          });
           if (!isGoogleAdmin) {
             state.users = remote.users;
             state.bets = remote.bets;
@@ -1169,7 +1173,7 @@
               <span class="status-pill ${m.status === "open" ? "status-open" : (m.status === "locked" ? "status-locked" : "status-finished")}">
                 ${m.status === "open" ? "در انتظار پیش‌بینی" : (m.status === "locked" ? "بسته شده (شروع شده)" : "پایان‌یافته")}
               </span>
-              ${canManageAdminActions() && m.status !== "finished" ? `<button class="btn btn-outline btn-sm" onclick="toggleMatchLock('${m.id}')">${m.status === "locked" ? "باز کردن بازی" : "بستن بازی"}</button>` : ""}
+              ${canManageAdminActions() && m.status !== "finished" ? `<button class="btn btn-primary btn-sm" onclick="toggleMatchLock('${m.id}')">${m.status === "locked" ? "🔓 باز کردن بازی" : "🔒 بستن بازی"}</button>` : ""}
               ${canManageAdminActions() ? `<button class="btn btn-blue btn-sm" onclick="openResultModal('${m.id}')">ثبت نتیجه / آمار</button>` : ""}
               ${canManageAdminActions() ? `<button class="btn btn-red btn-sm" onclick="deleteMatch('${m.id}')">حذف</button>` : ""}
             </div>
