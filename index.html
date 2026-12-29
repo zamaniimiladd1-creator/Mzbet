@@ -1074,11 +1074,16 @@
 
     function hasUserBetOnMatch(matchId) {
       if (!authUser) return false;
-      return state.bets.some(b =>
-        b.userId === authUser.uid &&
-        Array.isArray(b.selections) &&
-        b.selections.some(s => s.matchId === matchId)
-      );
+      const myUid = String(authUser.uid || "");
+      const myEmail = String(authUser.email || "").toLowerCase();
+      return state.bets.some(b => {
+        const sameUser =
+          (b.userId && String(b.userId) === myUid) ||
+          (myEmail && b.userEmail && String(b.userEmail).toLowerCase() === myEmail);
+        if (!sameUser) return false;
+        const sels = Array.isArray(b.selections) ? b.selections : [];
+        return sels.some(s => String(s.matchId) === String(matchId));
+      });
     }
 
     function toggleSelection(matchId, pickKey, label, odd) {
@@ -1109,16 +1114,26 @@
       document.getElementById("potentialWin").textContent = `${Math.round(totalOdd * stake).toLocaleString("fa-IR")} امتیاز`;
     }
 
+    let isPlacingBet = false;
+
     async function placeBet() {
+      if (isPlacingBet) return;
       if (!authUser) { showToast("ابتدا با حساب گوگل وارد شوید."); return; }
-      const u = getActiveUserRecord();
-      if (!u) return;
-      slip = slip.filter(s => {
-        const mm = state.matches.find(x => x.id === s.matchId);
-        return mm && mm.status === "open" && !hasUserBetOnMatch(s.matchId);
-      });
-      renderSlip();
-      if (slip.length === 0) { showToast("بازی انتخاب‌شده بسته/تمام شده است یا قبلاً روی آن پیش‌بینی ثبت کرده‌اید."); return; }
+      isPlacingBet = true;
+      try {
+        await pullUsersAndBetsFromCollections();
+        const u = getActiveUserRecord();
+        if (!u) return;
+        slip = slip.filter(s => {
+          const mm = state.matches.find(x => x.id === s.matchId);
+          return mm && mm.status === "open" && !hasUserBetOnMatch(s.matchId);
+        });
+        renderSlip();
+        renderMatches();
+        if (slip.length === 0) {
+          showToast("بازی انتخاب‌شده بسته/تمام شده است یا قبلاً روی آن پیش‌بینی ثبت کرده‌اید.");
+          return;
+        }
       const stake = Math.round(parseFloat(document.getElementById("betStake").value) || 0);
       if (stake <= 0 || stake > u.balance) { showToast("مبلغ شرط نامعتبر است یا موجودی کافی نیست."); return; }
 
@@ -1154,10 +1169,13 @@
         showToast("خطا در کسر موجودی در Firestore (قوانین users/{uid} را بررسی کنید).");
         return;
       }
-      state.bets.unshift(bet);
-      slip = [];
-      saveLocalAndRender();
-      showToast("پیش‌بینی شما با حساب گوگل ثبت و موجودی به‌روزرسانی شد!");
+        state.bets.unshift(bet);
+        slip = [];
+        saveLocalAndRender();
+        showToast("پیش‌بینی شما با حساب گوگل ثبت و موجودی به‌روزرسانی شد!");
+      } finally {
+        isPlacingBet = false;
+      }
     }
 
     function oddBtnHtml(m, key, label) {
@@ -1184,6 +1202,7 @@
           <div class="match-header">
             <span>🕒 ${m.time}</span>
             <div style="display:flex; align-items:center; gap:6px;">
+              ${hasUserBetOnMatch(m.id) ? `<span class="status-pill status-locked">پیش‌بینی شما ثبت شده</span>` : ""}
               <span class="status-pill ${m.status === "open" ? "status-open" : (m.status === "locked" ? "status-locked" : "status-finished")}">
                 ${m.status === "open" ? "در انتظار پیش‌بینی" : (m.status === "locked" ? "بسته شده (شروع شده)" : "پایان‌یافته")}
               </span>
