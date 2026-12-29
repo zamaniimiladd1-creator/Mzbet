@@ -1072,10 +1072,23 @@
       document.getElementById("balanceDisplay").textContent = `موجودی: ${u ? u.balance.toLocaleString("fa-IR") : "0"} امتیاز`;
     }
 
+    function hasUserBetOnMatch(matchId) {
+      if (!authUser) return false;
+      return state.bets.some(b =>
+        b.userId === authUser.uid &&
+        Array.isArray(b.selections) &&
+        b.selections.some(s => s.matchId === matchId)
+      );
+    }
+
     function toggleSelection(matchId, pickKey, label, odd) {
       if (!authUser) { showToast("ابتدا با حساب گوگل وارد شوید."); return; }
       const m = state.matches.find(x => x.id === matchId);
       if (!m || m.status !== "open") return;
+      if (hasUserBetOnMatch(matchId)) {
+        showToast("شما قبلاً روی این بازی پیش‌بینی ثبت کرده‌اید.");
+        return;
+      }
 
       const idx = slip.findIndex(s => s.matchId === matchId && s.pickKey === pickKey);
       if (idx >= 0) slip.splice(idx, 1);
@@ -1102,10 +1115,10 @@
       if (!u) return;
       slip = slip.filter(s => {
         const mm = state.matches.find(x => x.id === s.matchId);
-        return mm && mm.status === "open";
+        return mm && mm.status === "open" && !hasUserBetOnMatch(s.matchId);
       });
       renderSlip();
-      if (slip.length === 0) { showToast("بازی انتخاب‌شده بسته یا تمام شده است."); return; }
+      if (slip.length === 0) { showToast("بازی انتخاب‌شده بسته/تمام شده است یا قبلاً روی آن پیش‌بینی ثبت کرده‌اید."); return; }
       const stake = Math.round(parseFloat(document.getElementById("betStake").value) || 0);
       if (stake <= 0 || stake > u.balance) { showToast("مبلغ شرط نامعتبر است یا موجودی کافی نیست."); return; }
 
@@ -1149,7 +1162,8 @@
 
     function oddBtnHtml(m, key, label) {
       const isSelected = slip.some(s => s.matchId === m.id && s.pickKey === key);
-      const disabled = (m.status !== "open" || !authUser) ? "disabled" : "";
+      const alreadyBet = hasUserBetOnMatch(m.id);
+      const disabled = (m.status !== "open" || !authUser || alreadyBet) ? "disabled" : "";
       const val = Number(m.odds[key] || 1.0).toFixed(2);
       return `<button class="odd-btn ${isSelected ? "selected" : ""}" ${disabled} onclick="toggleSelection('${m.id}','${key}','${label}',${val})">
         <span>${label}</span>
@@ -1391,6 +1405,8 @@
     import {
       getAuth,
       GoogleAuthProvider,
+      setPersistence,
+      browserLocalPersistence,
       signInWithPopup,
       signInWithRedirect,
       getRedirectResult,
@@ -1409,6 +1425,10 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
+
+    setPersistence(auth, browserLocalPersistence).catch((e) => {
+      console.error("Auth persistence error:", e);
+    });
 
     function isWebViewBrowser() {
       const ua = navigator.userAgent || "";
@@ -1435,10 +1455,12 @@
       return "خطا در ورود با گوگل: " + (code || err?.message || "نامشخص");
     }
 
+    provider.setCustomParameters({ prompt: "select_account" });
+
     getRedirectResult(auth).catch((e) => {
       console.error("Redirect auth error:", e);
       if (typeof showToast === "function") {
-        showToast("بازگشت از ورود گوگل ناموفق بود. لطفاً لینک را در Chrome یا Safari باز کنید.");
+        showToast("بازگشت از ورود گوگل ذخیره نشد (احتمالاً محدودیت کوکی/ذخیره‌سازی مرورگر). در Chrome/Safari دوباره امتحان کنید.");
       }
     });
 
@@ -1448,6 +1470,7 @@
         return;
       }
       try {
+        await setPersistence(auth, browserLocalPersistence);
         await signInWithPopup(auth, provider);
       } catch (e) {
         const code = e?.code || "";
