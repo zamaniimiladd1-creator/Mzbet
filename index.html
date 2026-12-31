@@ -1320,7 +1320,7 @@
         if (!sameUser) return;
         const sels = Array.isArray(b.selections) ? b.selections : [];
         sels.forEach(s => {
-          if (String(s.matchId) === String(matchId) && s.pickKey) {
+          if (s && String(s.matchId) === String(matchId) && s.pickKey) {
             keys.add(String(s.pickKey));
           }
         });
@@ -1454,7 +1454,7 @@
           <div class="match-header">
             <span>🕒 ${m.time}</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              ${hasUserBetOnMatch(m.id) ? `<span class="status-pill status-locked">برخی آپشن‌ها قفل شده</span>` : ""}
+              ${hasUserBetOnMatch(m.id) ? `<span class="status-pill status-locked">آپشن ثبت‌شده قفل است</span>` : ""}
               <span class="status-pill ${m.status === "open" ? "status-open" : (m.status === "locked" ? "status-locked" : "status-finished")}">
                 ${m.status === "open" ? "در انتظار پیش‌بینی" : (m.status === "locked" ? "بسته شده (شروع شده)" : "پایان‌یافته")}
               </span>
@@ -1686,6 +1686,11 @@
       updateTeamsDatalist();
     }
 
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(r => r.unregister());
+      }).catch(() => {});
+    }
     loadState();
     renderAll();
     syncAllFromCloud(false);
