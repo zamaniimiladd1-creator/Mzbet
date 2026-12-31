@@ -1332,8 +1332,10 @@
       }
 
       const idx = slip.findIndex(s => s.matchId === matchId && s.pickKey === pickKey);
-      if (idx >= 0) slip.splice(idx, 1);
-      else {
+      if (idx >= 0) {
+        slip.splice(idx, 1);
+      } else {
+        slip = slip.filter(s => s.matchId !== matchId);
         slip.push({ matchId, matchLabel: `${m.home} - ${m.away}`, pickKey, label, odd: parseFloat(odd) });
       }
       renderMatches();
