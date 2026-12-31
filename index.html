@@ -443,10 +443,14 @@
       <div class="card">
         <div class="card-title"><span>ثبت بازی جدید (تمام بازارهای شرط‌بندی)</span></div>
         <div class="form-grid">
-          <div class="form-field"><label>تیم میزبان</label><input type="text" id="mHome" placeholder="تیم اول" /></div>
-          <div class="form-field"><label>تیم مهمان</label><input type="text" id="mAway" placeholder="تیم دوم" /></div>
+          <div class="form-field"><label>تیم میزبان</label><input type="text" id="mHome" list="teamsDatalist" placeholder="تیم اول" oninput="autoCalculateOdds()" /></div>
+          <div class="form-field"><label>تیم مهمان</label><input type="text" id="mAway" list="teamsDatalist" placeholder="تیم دوم" oninput="autoCalculateOdds()" /></div>
           <div class="form-field"><label>تاریخ / ساعت (اختیاری)</label><input type="text" id="mTime" placeholder="مثال: امروز 21:00" /></div>
         </div>
+        <datalist id="teamsDatalist"></datalist>
+        <p id="autoOddsHint" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+          با تایپ نام دو تیم، ضرایب به‌صورت خودکار بر اساس نتایج بازی‌های قبلی محاسبه و پر می‌شوند (و همچنان می‌توانید دستی ویرایش کنید).
+        </p>
 
         <div class="form-grid">
           <div class="form-field"><label>ضریب برد میزبان (1)</label><input type="number" step="0.01" id="o1" value="2.10" /></div>
@@ -461,6 +465,12 @@
           <div class="form-field"><label>گل نیمه اول بالای 0.5</label><input type="number" step="0.01" id="oHTO05" value="1.45" /></div>
           <div class="form-field"><label>گل نیمه اول زیر 0.5</label><input type="number" step="0.01" id="oHTU05" value="2.60" /></div>
           <div class="form-field"><label>گل نیمه اول بالای 1.5</label><input type="number" step="0.01" id="oHTO15" value="2.90" /></div>
+          <div class="form-field"><label>کلین‌شیت میزبان (CS_H)</label><input type="number" step="0.01" id="oCSH" value="2.60" /></div>
+          <div class="form-field"><label>کلین‌شیت مهمان (CS_A)</label><input type="number" step="0.01" id="oCSA" value="3.10" /></div>
+          <div class="form-field"><label>سیو گلر بالای 5.5</label><input type="number" step="0.01" id="oSVO55" value="1.90" /></div>
+          <div class="form-field"><label>سیو گلر زیر 5.5</label><input type="number" step="0.01" id="oSVU55" value="1.85" /></div>
+          <div class="form-field"><label>شوت در چارچوب بالای 7.5</label><input type="number" step="0.01" id="oSOTO75" value="1.88" /></div>
+          <div class="form-field"><label>شوت در چارچوب زیر 7.5</label><input type="number" step="0.01" id="oSOTU75" value="1.88" /></div>
         </div>
         <button class="btn btn-primary" onclick="addMatch()">+ ثبت بازی جدید</button>
       </div>
@@ -483,6 +493,8 @@
         <div class="form-field"><label>گل نهایی مهمان</label><input type="number" id="resAway" min="0" value="0" /></div>
         <div class="form-field"><label>گل نیمه اول میزبان</label><input type="number" id="resHTHome" min="0" value="0" /></div>
         <div class="form-field"><label>گل نیمه اول مهمان</label><input type="number" id="resHTAway" min="0" value="0" /></div>
+        <div class="form-field"><label>مجموع سیو گلرها</label><input type="number" id="resSaves" min="0" value="6" /></div>
+        <div class="form-field"><label>مجموع شوت در چارچوب</label><input type="number" id="resSOT" min="0" value="8" /></div>
       </div>
       <button class="btn btn-green" style="width:100%;" onclick="submitMatchResult()">ثبت نتیجه و تسویه خودکار شرط‌ها</button>
     </div>
@@ -916,6 +928,179 @@
       }
     }
 
+    function normalizeTeamName(name) {
+      return String(name || "")
+        .replace(/\u200c/g, " ")
+        .replace(/ي/g, "ی")
+        .replace(/ك/g, "ک")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    }
+
+    function updateTeamsDatalist() {
+      const dl = document.getElementById("teamsDatalist");
+      if (!dl) return;
+      const seen = new Map();
+      state.matches.forEach(m => {
+        if (m.home && !seen.has(normalizeTeamName(m.home))) seen.set(normalizeTeamName(m.home), m.home.trim());
+        if (m.away && !seen.has(normalizeTeamName(m.away))) seen.set(normalizeTeamName(m.away), m.away.trim());
+      });
+      dl.innerHTML = Array.from(seen.values())
+        .map(t => `<option value="${t.replace(/"/g, "&quot;")}"></option>`)
+        .join("");
+    }
+
+    function poissonPmf(lambda, k) {
+      let res = Math.exp(-lambda);
+      for (let i = 1; i <= k; i++) res *= lambda / i;
+      return res;
+    }
+
+    function probToOdd(prob, margin = 0.93, minOdd = 1.08, maxOdd = 15.0) {
+      const safeP = Math.max(0.01, Math.min(0.98, prob));
+      const raw = margin / safeP;
+      return Math.max(minOdd, Math.min(maxOdd, raw)).toFixed(2);
+    }
+
+    function autoCalculateOdds() {
+      const homeRaw = document.getElementById("mHome")?.value || "";
+      const awayRaw = document.getElementById("mAway")?.value || "";
+      const homeKey = normalizeTeamName(homeRaw);
+      const awayKey = normalizeTeamName(awayRaw);
+      const hintEl = document.getElementById("autoOddsHint");
+
+      if (!homeKey || !awayKey || homeKey === awayKey) {
+        if (hintEl) {
+          hintEl.textContent = "با تایپ نام دو تیم، ضرایب به‌صورت خودکار بر اساس نتایج بازی‌های قبلی محاسبه و پر می‌شوند (و همچنان می‌توانید دستی ویرایش کنید).";
+          hintEl.style.color = "var(--text-muted)";
+        }
+        return;
+      }
+
+      const finished = state.matches.filter(m => m.status === "finished" && m.result);
+      let totalGoalsAll = 0;
+      let totalHTGoalsAll = 0;
+      const stats = {};
+
+      function ensureTeam(k) {
+        if (!stats[k]) {
+          stats[k] = { played: 0, gf: 0, ga: 0, htgf: 0, htga: 0, elo: 1500 };
+        }
+        return stats[k];
+      }
+
+      // Compute oldest -> newest for Elo
+      const ordered = [...finished].reverse();
+      ordered.forEach(m => {
+        const hk = normalizeTeamName(m.home);
+        const ak = normalizeTeamName(m.away);
+        const hg = Number(m.result.home) || 0;
+        const ag = Number(m.result.away) || 0;
+        const hht = Number(m.result.htHome) || 0;
+        const aht = Number(m.result.htAway) || 0;
+
+        totalGoalsAll += hg + ag;
+        totalHTGoalsAll += hht + aht;
+
+        const ht = ensureTeam(hk);
+        const at = ensureTeam(ak);
+        ht.played += 1; ht.gf += hg; ht.ga += ag; ht.htgf += hht; ht.htga += aht;
+        at.played += 1; at.gf += ag; at.ga += hg; at.htgf += aht; at.htga += hht;
+
+        const expectedH = 1 / (1 + Math.pow(10, (at.elo - (ht.elo + 55)) / 400));
+        const actualH = hg > ag ? 1 : (hg === ag ? 0.5 : 0);
+        const kFactor = 28;
+        ht.elo += kFactor * (actualH - expectedH);
+        at.elo += kFactor * ((1 - actualH) - (1 - expectedH));
+      });
+
+      const avgGoalsPerTeam = finished.length > 0 ? Math.max(0.7, totalGoalsAll / (finished.length * 2)) : 1.35;
+      const avgHTPerTeam = finished.length > 0 ? Math.max(0.25, totalHTGoalsAll / (finished.length * 2)) : 0.60;
+
+      const hStat = ensureTeam(homeKey);
+      const aStat = ensureTeam(awayKey);
+
+      // Shrinkage toward league average so teams with few matches stay realistic
+      const w = 2.0;
+      const hAtt = ((hStat.gf + w * avgGoalsPerTeam) / (hStat.played + w)) / avgGoalsPerTeam;
+      const hDef = ((hStat.ga + w * avgGoalsPerTeam) / (hStat.played + w)) / avgGoalsPerTeam;
+      const aAtt = ((aStat.gf + w * avgGoalsPerTeam) / (aStat.played + w)) / avgGoalsPerTeam;
+      const aDef = ((aStat.ga + w * avgGoalsPerTeam) / (aStat.played + w)) / avgGoalsPerTeam;
+
+      const eloDiff = (hStat.elo + 45) - aStat.elo;
+      const eloBoostH = Math.pow(10, eloDiff / 1200);
+      const eloBoostA = Math.pow(10, -eloDiff / 1200);
+
+      const lambdaH = Math.max(0.35, Math.min(3.8, avgGoalsPerTeam * hAtt * aDef * 1.06 * eloBoostH));
+      const lambdaA = Math.max(0.35, Math.min(3.8, avgGoalsPerTeam * aAtt * hDef * 0.94 * eloBoostA));
+
+      const hHTAtt = ((hStat.htgf + w * avgHTPerTeam) / (hStat.played + w)) / avgHTPerTeam;
+      const hHTDef = ((hStat.htga + w * avgHTPerTeam) / (hStat.played + w)) / avgHTPerTeam;
+      const aHTAtt = ((aStat.htgf + w * avgHTPerTeam) / (aStat.played + w)) / avgHTPerTeam;
+      const aHTDef = ((aStat.htga + w * avgHTPerTeam) / (aStat.played + w)) / avgHTPerTeam;
+      const htTotalLambda = Math.max(0.25, Math.min(3.2, avgHTPerTeam * hHTAtt * aHTDef + avgHTPerTeam * aHTAtt * hHTDef));
+
+      let p1 = 0, pX = 0, p2 = 0, pBTTS = 0, pO25 = 0;
+      const maxG = 8;
+      for (let i = 0; i <= maxG; i++) {
+        const pi = poissonPmf(lambdaH, i);
+        for (let j = 0; j <= maxG; j++) {
+          const p = pi * poissonPmf(lambdaA, j);
+          if (i > j) p1 += p;
+          else if (i === j) pX += p;
+          else p2 += p;
+          if (i > 0 && j > 0) pBTTS += p;
+          if (i + j >= 3) pO25 += p;
+        }
+      }
+
+      const norm = p1 + pX + p2 || 1;
+      p1 /= norm; pX /= norm; p2 /= norm;
+      const p1X = p1 + pX;
+      const pX2 = pX + p2;
+      const pBTTSN = Math.max(0.01, 1 - pBTTS);
+      const pU25 = Math.max(0.01, 1 - pO25);
+
+      const pHTU05 = Math.exp(-htTotalLambda);
+      const pHTO05 = Math.max(0.01, 1 - pHTU05);
+      const pHTO15 = Math.max(0.01, 1 - (pHTU05 + htTotalLambda * pHTU05));
+
+      document.getElementById("o1").value = probToOdd(p1);
+      document.getElementById("oX").value = probToOdd(pX);
+      document.getElementById("o2").value = probToOdd(p2);
+      document.getElementById("o1X").value = probToOdd(p1X);
+      document.getElementById("oX2").value = probToOdd(pX2);
+      document.getElementById("oBTTSY").value = probToOdd(pBTTS);
+      document.getElementById("oBTTSN").value = probToOdd(pBTTSN);
+      document.getElementById("oO25").value = probToOdd(pO25);
+      document.getElementById("oU25").value = probToOdd(pU25);
+      document.getElementById("oHTO05").value = probToOdd(pHTO05);
+      document.getElementById("oHTU05").value = probToOdd(pHTU05);
+      document.getElementById("oHTO15").value = probToOdd(pHTO15);
+
+      const pCSH = Math.exp(-lambdaA);
+      const pCSA = Math.exp(-lambdaH);
+      const savesLambda = Math.max(2.0, Math.min(12.0, (lambdaH + lambdaA) * 2.1));
+      const sotLambda = Math.max(2.5, Math.min(16.0, (lambdaH + lambdaA) * 2.9));
+      let pSVO55 = 0;
+      for (let k = 6; k <= 18; k++) pSVO55 += poissonPmf(savesLambda, k);
+      let pSOTO75 = 0;
+      for (let k = 8; k <= 22; k++) pSOTO75 += poissonPmf(sotLambda, k);
+
+      document.getElementById("oCSH").value = probToOdd(pCSH);
+      document.getElementById("oCSA").value = probToOdd(pCSA);
+      document.getElementById("oSVO55").value = probToOdd(pSVO55);
+      document.getElementById("oSVU55").value = probToOdd(1 - pSVO55);
+      document.getElementById("oSOTO75").value = probToOdd(pSOTO75);
+      document.getElementById("oSOTU75").value = probToOdd(1 - pSOTO75);
+
+      if (hintEl) {
+        hintEl.textContent = `ضرایب خودکار محاسبه شد (سابقه: ${homeRaw.trim()} ${hStat.played} بازی | ${awayRaw.trim()} ${aStat.played} بازی).`;
+        hintEl.style.color = "#34d399";
+      }
+    }
+
     async function addMatch() {
       if (!canManageAdminActions()) return;
       const home = document.getElementById("mHome").value.trim();
@@ -940,7 +1125,13 @@
           "U25": parseFloat(document.getElementById("oU25").value) || 1.85,
           "HT_O05": parseFloat(document.getElementById("oHTO05").value) || 1.45,
           "HT_U05": parseFloat(document.getElementById("oHTU05").value) || 2.6,
-          "HT_O15": parseFloat(document.getElementById("oHTO15").value) || 2.9
+          "HT_O15": parseFloat(document.getElementById("oHTO15").value) || 2.9,
+          "CS_H": parseFloat(document.getElementById("oCSH").value) || 2.6,
+          "CS_A": parseFloat(document.getElementById("oCSA").value) || 3.1,
+          "SV_O55": parseFloat(document.getElementById("oSVO55").value) || 1.9,
+          "SV_U55": parseFloat(document.getElementById("oSVU55").value) || 1.85,
+          "SOT_O75": parseFloat(document.getElementById("oSOTO75").value) || 1.88,
+          "SOT_U75": parseFloat(document.getElementById("oSOTU75").value) || 1.88
         }
       };
 
@@ -985,6 +1176,8 @@
       document.getElementById("resAway").value = m.result ? m.result.away : 0;
       document.getElementById("resHTHome").value = m.result ? m.result.htHome : 0;
       document.getElementById("resHTAway").value = m.result ? m.result.htAway : 0;
+      document.getElementById("resSaves").value = m.result && m.result.saves != null ? m.result.saves : 6;
+      document.getElementById("resSOT").value = m.result && m.result.sot != null ? m.result.sot : 8;
       openModal("resultModal");
     }
 
@@ -1004,6 +1197,12 @@
         case "HT_O05": return htTotal > 0.5;
         case "HT_U05": return htTotal < 0.5;
         case "HT_O15": return htTotal > 1.5;
+        case "CS_H": return res.away === 0;
+        case "CS_A": return res.home === 0;
+        case "SV_O55": return (Number(res.saves) || 0) > 5.5;
+        case "SV_U55": return (Number(res.saves) || 0) < 5.5;
+        case "SOT_O75": return (Number(res.sot) || 0) > 7.5;
+        case "SOT_U75": return (Number(res.sot) || 0) < 7.5;
         default: return false;
       }
     }
@@ -1017,7 +1216,9 @@
         home: Math.max(0, parseInt(document.getElementById("resHome").value) || 0),
         away: Math.max(0, parseInt(document.getElementById("resAway").value) || 0),
         htHome: Math.max(0, parseInt(document.getElementById("resHTHome").value) || 0),
-        htAway: Math.max(0, parseInt(document.getElementById("resHTAway").value) || 0)
+        htAway: Math.max(0, parseInt(document.getElementById("resHTAway").value) || 0),
+        saves: Math.max(0, parseInt(document.getElementById("resSaves").value) || 0),
+        sot: Math.max(0, parseInt(document.getElementById("resSOT").value) || 0)
       };
 
       m.result = res;
@@ -1098,7 +1299,6 @@
       const idx = slip.findIndex(s => s.matchId === matchId && s.pickKey === pickKey);
       if (idx >= 0) slip.splice(idx, 1);
       else {
-        slip = slip.filter(s => s.matchId !== matchId);
         slip.push({ matchId, matchLabel: `${m.home} - ${m.away}`, pickKey, label, odd: parseFloat(odd) });
       }
       renderMatches();
@@ -1252,6 +1452,18 @@
               ${oddBtnHtml(m, "HT_O05", "نیمه اول بالای 0.5")}
               ${oddBtnHtml(m, "HT_U05", "نیمه اول زیر 0.5")}
               ${oddBtnHtml(m, "HT_O15", "نیمه اول بالای 1.5")}
+            </div>
+          </div>
+
+          <div class="market-group">
+            <div class="market-label">کلین‌شیت، سیو گلر و شوت در چارچوب</div>
+            <div class="odds-grid">
+              ${oddBtnHtml(m, "CS_H", "کلین‌شیت میزبان")}
+              ${oddBtnHtml(m, "CS_A", "کلین‌شیت مهمان")}
+              ${oddBtnHtml(m, "SV_O55", "سیو گلر بالای 5.5")}
+              ${oddBtnHtml(m, "SV_U55", "سیو گلر زیر 5.5")}
+              ${oddBtnHtml(m, "SOT_O75", "شوت در چارچوب بالای 7.5")}
+              ${oddBtnHtml(m, "SOT_U75", "شوت در چارچوب زیر 7.5")}
             </div>
           </div>
         </div>
@@ -1411,6 +1623,7 @@
       renderHistory();
       renderLeaderboard();
       renderAdminUsers();
+      updateTeamsDatalist();
     }
 
     loadState();
