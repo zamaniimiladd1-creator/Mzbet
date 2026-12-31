@@ -467,10 +467,10 @@
           <div class="form-field"><label>گل نیمه اول بالای 1.5</label><input type="number" step="0.01" id="oHTO15" value="2.90" /></div>
           <div class="form-field"><label>کلین‌شیت میزبان (CS_H)</label><input type="number" step="0.01" id="oCSH" value="2.60" /></div>
           <div class="form-field"><label>کلین‌شیت مهمان (CS_A)</label><input type="number" step="0.01" id="oCSA" value="3.10" /></div>
-          <div class="form-field"><label>سیو گلر بالای 5.5</label><input type="number" step="0.01" id="oSVO55" value="1.90" /></div>
-          <div class="form-field"><label>سیو گلر زیر 5.5</label><input type="number" step="0.01" id="oSVU55" value="1.85" /></div>
-          <div class="form-field"><label>شوت در چارچوب بالای 7.5</label><input type="number" step="0.01" id="oSOTO75" value="1.88" /></div>
-          <div class="form-field"><label>شوت در چارچوب زیر 7.5</label><input type="number" step="0.01" id="oSOTU75" value="1.88" /></div>
+          <div class="form-field"><label>سیو گلر بالای 2.5</label><input type="number" step="0.01" id="oSVO25" value="1.90" /></div>
+          <div class="form-field"><label>سیو گلر زیر 2.5</label><input type="number" step="0.01" id="oSVU25" value="1.85" /></div>
+          <div class="form-field"><label>شوت در چارچوب بالای 4.5</label><input type="number" step="0.01" id="oSOTO45" value="1.88" /></div>
+          <div class="form-field"><label>شوت در چارچوب زیر 4.5</label><input type="number" step="0.01" id="oSOTU45" value="1.88" /></div>
         </div>
         <div class="market-group" style="margin-bottom:12px;">
           <div class="market-label">آپشن اختصاصی گلزنی بازیکن (اختیاری)</div>
@@ -1097,17 +1097,17 @@
       const pCSA = Math.exp(-lambdaH);
       const savesLambda = Math.max(2.0, Math.min(12.0, (lambdaH + lambdaA) * 2.1));
       const sotLambda = Math.max(2.5, Math.min(16.0, (lambdaH + lambdaA) * 2.9));
-      let pSVO55 = 0;
-      for (let k = 6; k <= 18; k++) pSVO55 += poissonPmf(savesLambda, k);
-      let pSOTO75 = 0;
-      for (let k = 8; k <= 22; k++) pSOTO75 += poissonPmf(sotLambda, k);
+      let pSVO25 = 0;
+      for (let k = 3; k <= 18; k++) pSVO25 += poissonPmf(savesLambda, k);
+      let pSOTO45 = 0;
+      for (let k = 5; k <= 22; k++) pSOTO45 += poissonPmf(sotLambda, k);
 
       document.getElementById("oCSH").value = probToOdd(pCSH);
       document.getElementById("oCSA").value = probToOdd(pCSA);
-      document.getElementById("oSVO55").value = probToOdd(pSVO55);
-      document.getElementById("oSVU55").value = probToOdd(1 - pSVO55);
-      document.getElementById("oSOTO75").value = probToOdd(pSOTO75);
-      document.getElementById("oSOTU75").value = probToOdd(1 - pSOTO75);
+      document.getElementById("oSVO25").value = probToOdd(pSVO25);
+      document.getElementById("oSVU25").value = probToOdd(1 - pSVO25);
+      document.getElementById("oSOTO45").value = probToOdd(pSOTO45);
+      document.getElementById("oSOTU45").value = probToOdd(1 - pSOTO45);
 
       if (hintEl) {
         hintEl.textContent = `ضرایب خودکار محاسبه شد (سابقه: ${homeRaw.trim()} ${hStat.played} بازی | ${awayRaw.trim()} ${aStat.played} بازی).`;
@@ -1148,10 +1148,10 @@
           "HT_O15": parseFloat(document.getElementById("oHTO15").value) || 2.9,
           "CS_H": parseFloat(document.getElementById("oCSH").value) || 2.6,
           "CS_A": parseFloat(document.getElementById("oCSA").value) || 3.1,
-          "SV_O55": parseFloat(document.getElementById("oSVO55").value) || 1.9,
-          "SV_U55": parseFloat(document.getElementById("oSVU55").value) || 1.85,
-          "SOT_O75": parseFloat(document.getElementById("oSOTO75").value) || 1.88,
-          "SOT_U75": parseFloat(document.getElementById("oSOTU75").value) || 1.88
+          "SV_O25": parseFloat(document.getElementById("oSVO25").value) || 1.9,
+          "SV_U25": parseFloat(document.getElementById("oSVU25").value) || 1.85,
+          "SOT_O45": parseFloat(document.getElementById("oSOTO45").value) || 1.88,
+          "SOT_U45": parseFloat(document.getElementById("oSOTU45").value) || 1.88
         }
       };
 
@@ -1232,10 +1232,10 @@
         case "HT_O15": return htTotal > 1.5;
         case "CS_H": return res.away === 0;
         case "CS_A": return res.home === 0;
-        case "SV_O55": return (Number(res.saves) || 0) > 5.5;
-        case "SV_U55": return (Number(res.saves) || 0) < 5.5;
-        case "SOT_O75": return (Number(res.sot) || 0) > 7.5;
-        case "SOT_U75": return (Number(res.sot) || 0) < 7.5;
+        case "SV_O25": return (Number(res.saves) || 0) > 2.5;
+        case "SV_U25": return (Number(res.saves) || 0) < 2.5;
+        case "SOT_O45": return (Number(res.sot) || 0) > 4.5;
+        case "SOT_U45": return (Number(res.sot) || 0) < 4.5;
         case "CUSTOM_SCORER": return Boolean(res.scorerScored);
         default: return false;
       }
@@ -1496,10 +1496,10 @@
             <div class="odds-grid">
               ${oddBtnHtml(m, "CS_H", "کلین‌شیت میزبان")}
               ${oddBtnHtml(m, "CS_A", "کلین‌شیت مهمان")}
-              ${oddBtnHtml(m, "SV_O55", "سیو گلر بالای 5.5")}
-              ${oddBtnHtml(m, "SV_U55", "سیو گلر زیر 5.5")}
-              ${oddBtnHtml(m, "SOT_O75", "شوت در چارچوب بالای 7.5")}
-              ${oddBtnHtml(m, "SOT_U75", "شوت در چارچوب زیر 7.5")}
+              ${oddBtnHtml(m, "SV_O25", "سیو گلر بالای 2.5")}
+              ${oddBtnHtml(m, "SV_U25", "سیو گلر زیر 2.5")}
+              ${oddBtnHtml(m, "SOT_O45", "شوت در چارچوب بالای 4.5")}
+              ${oddBtnHtml(m, "SOT_U45", "شوت در چارچوب زیر 4.5")}
             </div>
           </div>
           ${m.customScorer && m.customScorer.name ? `
