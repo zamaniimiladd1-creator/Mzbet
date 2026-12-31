@@ -1308,26 +1308,40 @@
       document.getElementById("balanceDisplay").textContent = `موجودی: ${u ? u.balance.toLocaleString("fa-IR") : "0"} امتیاز`;
     }
 
-    function hasUserBetOnMatch(matchId) {
-      if (!authUser) return false;
+    function getUserBetPickKeysForMatch(matchId) {
+      if (!authUser) return new Set();
       const myUid = String(authUser.uid || "");
       const myEmail = String(authUser.email || "").toLowerCase();
-      return state.bets.some(b => {
+      const keys = new Set();
+      state.bets.forEach(b => {
         const sameUser =
           (b.userId && String(b.userId) === myUid) ||
           (myEmail && b.userEmail && String(b.userEmail).toLowerCase() === myEmail);
-        if (!sameUser) return false;
+        if (!sameUser) return;
         const sels = Array.isArray(b.selections) ? b.selections : [];
-        return sels.some(s => String(s.matchId) === String(matchId));
+        sels.forEach(s => {
+          if (String(s.matchId) === String(matchId) && s.pickKey) {
+            keys.add(String(s.pickKey));
+          }
+        });
       });
+      return keys;
+    }
+
+    function hasUserBetOnOption(matchId, pickKey) {
+      return getUserBetPickKeysForMatch(matchId).has(String(pickKey));
+    }
+
+    function hasUserBetOnMatch(matchId) {
+      return getUserBetPickKeysForMatch(matchId).size > 0;
     }
 
     function toggleSelection(matchId, pickKey, label, odd) {
       if (!authUser) { showToast("ابتدا با حساب گوگل وارد شوید."); return; }
       const m = state.matches.find(x => x.id === matchId);
       if (!m || m.status !== "open") return;
-      if (hasUserBetOnMatch(matchId)) {
-        showToast("شما قبلاً روی این بازی پیش‌بینی ثبت کرده‌اید.");
+      if (hasUserBetOnOption(matchId, pickKey)) {
+        showToast("روی این آپشن قبلاً شرط بسته‌اید و قفل شده است؛ آپشن دیگری را انتخاب کنید.");
         return;
       }
 
@@ -1363,7 +1377,7 @@
         if (!u) return;
         slip = slip.filter(s => {
           const mm = state.matches.find(x => x.id === s.matchId);
-          return mm && mm.status === "open" && !hasUserBetOnMatch(s.matchId);
+          return mm && mm.status === "open" && !hasUserBetOnOption(s.matchId, s.pickKey);
         });
         renderSlip();
         renderMatches();
@@ -1417,12 +1431,12 @@
 
     function oddBtnHtml(m, key, label) {
       const isSelected = slip.some(s => s.matchId === m.id && s.pickKey === key);
-      const alreadyBet = hasUserBetOnMatch(m.id);
-      const disabled = (m.status !== "open" || !authUser || alreadyBet) ? "disabled" : "";
+      const optionLocked = hasUserBetOnOption(m.id, key);
+      const disabled = (m.status !== "open" || !authUser || optionLocked) ? "disabled" : "";
       const rawOdd = (key === "CUSTOM_SCORER" && m.customScorer && m.customScorer.odd) ? m.customScorer.odd : m.odds[key];
       const val = Number(rawOdd || 1.0).toFixed(2);
-      return `<button class="odd-btn ${isSelected ? "selected" : ""}" ${disabled} onclick="toggleSelection('${m.id}','${key}','${label}',${val})">
-        <span>${label}</span>
+      return `<button class="odd-btn ${isSelected ? "selected" : ""}" ${disabled} title="${optionLocked ? "این آپشن قبلاً ثبت و قفل شده است" : ""}" onclick="toggleSelection('${m.id}','${key}','${label}',${val})">
+        <span>${label}${optionLocked ? " 🔒" : ""}</span>
         <span class="odd-val">${val}</span>
       </button>`;
     }
@@ -1440,7 +1454,7 @@
           <div class="match-header">
             <span>🕒 ${m.time}</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              ${hasUserBetOnMatch(m.id) ? `<span class="status-pill status-locked">پیش‌بینی شما ثبت شده</span>` : ""}
+              ${hasUserBetOnMatch(m.id) ? `<span class="status-pill status-locked">برخی آپشن‌ها قفل شده</span>` : ""}
               <span class="status-pill ${m.status === "open" ? "status-open" : (m.status === "locked" ? "status-locked" : "status-finished")}">
                 ${m.status === "open" ? "در انتظار پیش‌بینی" : (m.status === "locked" ? "بسته شده (شروع شده)" : "پایان‌یافته")}
               </span>
