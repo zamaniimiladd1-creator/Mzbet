@@ -446,6 +446,13 @@
           <div class="form-field"><label>تیم میزبان</label><input type="text" id="mHome" list="teamsDatalist" placeholder="تیم اول" oninput="autoCalculateOdds()" /></div>
           <div class="form-field"><label>تیم مهمان</label><input type="text" id="mAway" list="teamsDatalist" placeholder="تیم دوم" oninput="autoCalculateOdds()" /></div>
           <div class="form-field"><label>تاریخ / ساعت (اختیاری)</label><input type="text" id="mTime" placeholder="مثال: امروز 21:00" /></div>
+          <div class="form-field">
+            <label>نوع بازی</label>
+            <select id="mMode" onchange="toggleKnockoutOddsInputs()">
+              <option value="league">غیرحذفی (لیگی / عادی)</option>
+              <option value="knockout">حذفی (وقت اضافه / پنالتی)</option>
+            </select>
+          </div>
         </div>
         <datalist id="teamsDatalist"></datalist>
         <p id="autoOddsHint" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
@@ -471,6 +478,17 @@
           <div class="form-field"><label>سیو گلر زیر 2.5</label><input type="number" step="0.01" id="oSVU25" value="1.85" /></div>
           <div class="form-field"><label>شوت در چارچوب بالای 4.5</label><input type="number" step="0.01" id="oSOTO45" value="1.88" /></div>
           <div class="form-field"><label>شوت در چارچوب زیر 4.5</label><input type="number" step="0.01" id="oSOTU45" value="1.88" /></div>
+        </div>
+        <div id="knockoutOddsBox" class="market-group" style="margin-bottom:12px; display:none;">
+          <div class="market-label">ضرایب اختصاصی بازی حذفی (صعود / پنالتی)</div>
+          <div class="form-grid" style="margin-bottom:0;">
+            <div class="form-field"><label>صعود میزبان (کل بازی/ET/پنالتی)</label><input type="number" step="0.01" min="1.01" id="oQualH" value="1.75" /></div>
+            <div class="form-field"><label>صعود مهمان (کل بازی/ET/پنالتی)</label><input type="number" step="0.01" min="1.01" id="oQualA" value="2.05" /></div>
+            <div class="form-field"><label>برد میزبان در پنالتی</label><input type="number" step="0.01" min="1.01" id="oPenH" value="4.20" /></div>
+            <div class="form-field"><label>برد مهمان در پنالتی</label><input type="number" step="0.01" min="1.01" id="oPenA" value="4.50" /></div>
+            <div class="form-field"><label>کشیده شدن به پنالتی (بله)</label><input type="number" step="0.01" min="1.01" id="oPenY" value="3.60" /></div>
+            <div class="form-field"><label>کشیده شدن به پنالتی (خیر)</label><input type="number" step="0.01" min="1.01" id="oPenN" value="1.26" /></div>
+          </div>
         </div>
         <div class="market-group" style="margin-bottom:12px;">
           <div class="market-label">آپشن اختصاصی گلزنی بازیکن (اختیاری)</div>
@@ -502,6 +520,21 @@
         <div class="form-field"><label>گل نیمه اول مهمان</label><input type="number" id="resHTAway" min="0" value="0" /></div>
         <div class="form-field"><label>مجموع سیو گلرها</label><input type="number" id="resSaves" min="0" value="6" /></div>
         <div class="form-field"><label>مجموع شوت در چارچوب</label><input type="number" id="resSOT" min="0" value="8" /></div>
+      </div>
+      <div id="resKnockoutBox" style="display:none; margin-bottom:12px; padding-top:8px; border-top:1px dashed var(--border);">
+        <div class="market-label">نتیجه حذفی (وقت اضافه و پنالتی)</div>
+        <div class="form-grid" style="margin-bottom:8px;">
+          <div class="form-field"><label>گل وقت اضافه میزبان</label><input type="number" id="resETHome" min="0" value="0" /></div>
+          <div class="form-field"><label>گل وقت اضافه مهمان</label><input type="number" id="resETAway" min="0" value="0" /></div>
+          <div class="form-field">
+            <label>وضعیت پنالتی</label>
+            <select id="resPenWinner">
+              <option value="none">بدون پنالتی</option>
+              <option value="home">برد میزبان در پنالتی</option>
+              <option value="away">برد مهمان در پنالتی</option>
+            </select>
+          </div>
+        </div>
       </div>
       <div id="resScorerBox" class="form-field" style="display:none; margin-bottom:12px;">
         <label id="resScorerLabel">آیا بازیکن گلزنی کرد؟</label>
@@ -1115,6 +1148,24 @@
       }
     }
 
+    function toggleKnockoutOddsInputs() {
+      const mode = document.getElementById("mMode")?.value || "league";
+      const box = document.getElementById("knockoutOddsBox");
+      if (box) box.style.display = mode === "knockout" ? "block" : "none";
+    }
+
+    function getMatchQualifier(m, res) {
+      if (!res) return null;
+      if (res.home > res.away) return "home";
+      if (res.away > res.home) return "away";
+      const etH = Number(res.etHome) || 0;
+      const etA = Number(res.etAway) || 0;
+      if (etH > etA) return "home";
+      if (etA > etH) return "away";
+      if (res.penWinner === "home" || res.penWinner === "away") return res.penWinner;
+      return null;
+    }
+
     async function addMatch() {
       if (!canManageAdminActions()) return;
       const home = document.getElementById("mHome").value.trim();
@@ -1122,9 +1173,11 @@
       const time = document.getElementById("mTime").value.trim() || "زمان نامشخص";
       if (!home || !away) { showToast("نام هر دو تیم را وارد کنید."); return; }
 
+      const mode = document.getElementById("mMode")?.value || "league";
       const match = {
         id: "m_" + Date.now(),
         home, away, time,
+        mode,
         status: "open",
         result: null,
         customScorer: (() => {
@@ -1151,7 +1204,13 @@
           "SV_O25": parseFloat(document.getElementById("oSVO25").value) || 1.9,
           "SV_U25": parseFloat(document.getElementById("oSVU25").value) || 1.85,
           "SOT_O45": parseFloat(document.getElementById("oSOTO45").value) || 1.88,
-          "SOT_U45": parseFloat(document.getElementById("oSOTU45").value) || 1.88
+          "SOT_U45": parseFloat(document.getElementById("oSOTU45").value) || 1.88,
+          "QUAL_H": parseFloat(document.getElementById("oQualH")?.value) || 1.75,
+          "QUAL_A": parseFloat(document.getElementById("oQualA")?.value) || 2.05,
+          "PEN_H": parseFloat(document.getElementById("oPenH")?.value) || 4.20,
+          "PEN_A": parseFloat(document.getElementById("oPenA")?.value) || 4.50,
+          "PEN_Y": parseFloat(document.getElementById("oPenY")?.value) || 3.60,
+          "PEN_N": parseFloat(document.getElementById("oPenN")?.value) || 1.26
         }
       };
 
@@ -1200,6 +1259,13 @@
       document.getElementById("resHTAway").value = m.result ? m.result.htAway : 0;
       document.getElementById("resSaves").value = m.result && m.result.saves != null ? m.result.saves : 6;
       document.getElementById("resSOT").value = m.result && m.result.sot != null ? m.result.sot : 8;
+      const koBox = document.getElementById("resKnockoutBox");
+      if (koBox) {
+        koBox.style.display = m.mode === "knockout" ? "block" : "none";
+        document.getElementById("resETHome").value = m.result && m.result.etHome != null ? m.result.etHome : 0;
+        document.getElementById("resETAway").value = m.result && m.result.etAway != null ? m.result.etAway : 0;
+        document.getElementById("resPenWinner").value = (m.result && m.result.penWinner) ? m.result.penWinner : "none";
+      }
       const scorerBox = document.getElementById("resScorerBox");
       const scorerLabel = document.getElementById("resScorerLabel");
       const scorerSel = document.getElementById("resScorerScored");
@@ -1237,6 +1303,12 @@
         case "SOT_O45": return (Number(res.sot) || 0) > 4.5;
         case "SOT_U45": return (Number(res.sot) || 0) < 4.5;
         case "CUSTOM_SCORER": return Boolean(res.scorerScored);
+        case "QUAL_H": return (res.home > res.away) || (res.home === res.away && ((Number(res.etHome) || 0) > (Number(res.etAway) || 0) || ((Number(res.etHome) || 0) === (Number(res.etAway) || 0) && res.penWinner === "home")));
+        case "QUAL_A": return (res.away > res.home) || (res.home === res.away && ((Number(res.etAway) || 0) > (Number(res.etHome) || 0) || ((Number(res.etHome) || 0) === (Number(res.etAway) || 0) && res.penWinner === "away")));
+        case "PEN_H": return res.penWinner === "home";
+        case "PEN_A": return res.penWinner === "away";
+        case "PEN_Y": return res.penWinner === "home" || res.penWinner === "away";
+        case "PEN_N": return !res.penWinner || res.penWinner === "none";
         default: return false;
       }
     }
@@ -1253,6 +1325,9 @@
         htAway: Math.max(0, parseInt(document.getElementById("resHTAway").value) || 0),
         saves: Math.max(0, parseInt(document.getElementById("resSaves").value) || 0),
         sot: Math.max(0, parseInt(document.getElementById("resSOT").value) || 0),
+        etHome: Math.max(0, parseInt(document.getElementById("resETHome")?.value) || 0),
+        etAway: Math.max(0, parseInt(document.getElementById("resETAway")?.value) || 0),
+        penWinner: document.getElementById("resPenWinner")?.value || "none",
         scorerScored: document.getElementById("resScorerScored")?.value === "yes"
       };
 
@@ -1455,6 +1530,7 @@
             <span>🕒 ${m.time}</span>
             <div style="display:flex; align-items:center; gap:6px;">
               ${hasUserBetOnMatch(m.id) ? `<span class="status-pill status-locked">آپشن ثبت‌شده قفل است</span>` : ""}
+              <span class="status-pill ${m.mode === "knockout" ? "status-locked" : "status-open"}">${m.mode === "knockout" ? "🏆 حذفی" : "⚽ غیرحذفی"}</span>
               <span class="status-pill ${m.status === "open" ? "status-open" : (m.status === "locked" ? "status-locked" : "status-finished")}">
                 ${m.status === "open" ? "در انتظار پیش‌بینی" : (m.status === "locked" ? "بسته شده (شروع شده)" : "پایان‌یافته")}
               </span>
@@ -1474,6 +1550,7 @@
             <div class="result-summary">
               نتیجه نهایی: <strong>${m.result.home} - ${m.result.away}</strong> |
               نتیجه نیمه اول: <strong>${m.result.htHome} - ${m.result.htAway}</strong>
+              ${m.mode === "knockout" ? ` | وقت اضافه: <strong>${m.result.etHome || 0} - ${m.result.etAway || 0}</strong> | پنالتی: <strong>${m.result.penWinner === "home" ? "برد میزبان" : (m.result.penWinner === "away" ? "برد مهمان" : "ندارد")}</strong>` : ""}
             </div>
           ` : ""}
 
@@ -1518,6 +1595,19 @@
               ${oddBtnHtml(m, "SOT_U45", "شوت در چارچوب زیر 4.5")}
             </div>
           </div>
+          ${m.mode === "knockout" ? `
+            <div class="market-group">
+              <div class="market-label">بازارهای اختصاصی حذفی (صعود و پنالتی)</div>
+              <div class="odds-grid">
+                ${oddBtnHtml(m, "QUAL_H", "صعود میزبان")}
+                ${oddBtnHtml(m, "QUAL_A", "صعود مهمان")}
+                ${oddBtnHtml(m, "PEN_H", "برد میزبان در پنالتی")}
+                ${oddBtnHtml(m, "PEN_A", "برد مهمان در پنالتی")}
+                ${oddBtnHtml(m, "PEN_Y", "کشیده شدن به پنالتی (بله)")}
+                ${oddBtnHtml(m, "PEN_N", "کشیده شدن به پنالتی (خیر)")}
+              </div>
+            </div>
+          ` : ""}
           ${m.customScorer && m.customScorer.name ? `
             <div class="market-group">
               <div class="market-label">گلزنی بازیکن اختصاصی</div>
