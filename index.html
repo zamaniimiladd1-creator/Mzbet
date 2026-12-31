@@ -472,6 +472,13 @@
           <div class="form-field"><label>شوت در چارچوب بالای 7.5</label><input type="number" step="0.01" id="oSOTO75" value="1.88" /></div>
           <div class="form-field"><label>شوت در چارچوب زیر 7.5</label><input type="number" step="0.01" id="oSOTU75" value="1.88" /></div>
         </div>
+        <div class="market-group" style="margin-bottom:12px;">
+          <div class="market-label">آپشن اختصاصی گلزنی بازیکن (اختیاری)</div>
+          <div class="form-grid" style="margin-bottom:0;">
+            <div class="form-field"><label>نام بازیکن گلزن</label><input type="text" id="mScorerName" placeholder="مثال: ارلینگ هالند" /></div>
+            <div class="form-field"><label>ضریب گلزنی بازیکن</label><input type="number" step="0.01" min="1.01" id="mScorerOdd" placeholder="مثال: 2.25" /></div>
+          </div>
+        </div>
         <button class="btn btn-primary" onclick="addMatch()">+ ثبت بازی جدید</button>
       </div>
     </section>
@@ -495,6 +502,13 @@
         <div class="form-field"><label>گل نیمه اول مهمان</label><input type="number" id="resHTAway" min="0" value="0" /></div>
         <div class="form-field"><label>مجموع سیو گلرها</label><input type="number" id="resSaves" min="0" value="6" /></div>
         <div class="form-field"><label>مجموع شوت در چارچوب</label><input type="number" id="resSOT" min="0" value="8" /></div>
+      </div>
+      <div id="resScorerBox" class="form-field" style="display:none; margin-bottom:12px;">
+        <label id="resScorerLabel">آیا بازیکن گلزنی کرد؟</label>
+        <select id="resScorerScored">
+          <option value="no">خیر (باخت)</option>
+          <option value="yes">بله (برد)</option>
+        </select>
       </div>
       <button class="btn btn-green" style="width:100%;" onclick="submitMatchResult()">ثبت نتیجه و تسویه خودکار شرط‌ها</button>
     </div>
@@ -1113,6 +1127,12 @@
         home, away, time,
         status: "open",
         result: null,
+        customScorer: (() => {
+          const name = (document.getElementById("mScorerName")?.value || "").trim();
+          const odd = parseFloat(document.getElementById("mScorerOdd")?.value);
+          if (!name || !Number.isFinite(odd) || odd <= 1) return null;
+          return { name, odd: Number(odd.toFixed(2)) };
+        })(),
         odds: {
           "1": parseFloat(document.getElementById("o1").value) || 2.0,
           "X": parseFloat(document.getElementById("oX").value) || 3.0,
@@ -1139,6 +1159,8 @@
       document.getElementById("mHome").value = "";
       document.getElementById("mAway").value = "";
       document.getElementById("mTime").value = "";
+      if (document.getElementById("mScorerName")) document.getElementById("mScorerName").value = "";
+      if (document.getElementById("mScorerOdd")) document.getElementById("mScorerOdd").value = "";
       saveLocalAndRender();
       await pushStateToFirestore(true);
     }
@@ -1178,6 +1200,17 @@
       document.getElementById("resHTAway").value = m.result ? m.result.htAway : 0;
       document.getElementById("resSaves").value = m.result && m.result.saves != null ? m.result.saves : 6;
       document.getElementById("resSOT").value = m.result && m.result.sot != null ? m.result.sot : 8;
+      const scorerBox = document.getElementById("resScorerBox");
+      const scorerLabel = document.getElementById("resScorerLabel");
+      const scorerSel = document.getElementById("resScorerScored");
+      if (m.customScorer && m.customScorer.name) {
+        scorerBox.style.display = "flex";
+        scorerLabel.textContent = `آیا «${m.customScorer.name}» گلزنی کرد؟`;
+        scorerSel.value = (m.result && m.result.scorerScored) ? "yes" : "no";
+      } else {
+        scorerBox.style.display = "none";
+        scorerSel.value = "no";
+      }
       openModal("resultModal");
     }
 
@@ -1203,6 +1236,7 @@
         case "SV_U55": return (Number(res.saves) || 0) < 5.5;
         case "SOT_O75": return (Number(res.sot) || 0) > 7.5;
         case "SOT_U75": return (Number(res.sot) || 0) < 7.5;
+        case "CUSTOM_SCORER": return Boolean(res.scorerScored);
         default: return false;
       }
     }
@@ -1218,7 +1252,8 @@
         htHome: Math.max(0, parseInt(document.getElementById("resHTHome").value) || 0),
         htAway: Math.max(0, parseInt(document.getElementById("resHTAway").value) || 0),
         saves: Math.max(0, parseInt(document.getElementById("resSaves").value) || 0),
-        sot: Math.max(0, parseInt(document.getElementById("resSOT").value) || 0)
+        sot: Math.max(0, parseInt(document.getElementById("resSOT").value) || 0),
+        scorerScored: document.getElementById("resScorerScored")?.value === "yes"
       };
 
       m.result = res;
@@ -1382,7 +1417,8 @@
       const isSelected = slip.some(s => s.matchId === m.id && s.pickKey === key);
       const alreadyBet = hasUserBetOnMatch(m.id);
       const disabled = (m.status !== "open" || !authUser || alreadyBet) ? "disabled" : "";
-      const val = Number(m.odds[key] || 1.0).toFixed(2);
+      const rawOdd = (key === "CUSTOM_SCORER" && m.customScorer && m.customScorer.odd) ? m.customScorer.odd : m.odds[key];
+      const val = Number(rawOdd || 1.0).toFixed(2);
       return `<button class="odd-btn ${isSelected ? "selected" : ""}" ${disabled} onclick="toggleSelection('${m.id}','${key}','${label}',${val})">
         <span>${label}</span>
         <span class="odd-val">${val}</span>
@@ -1466,6 +1502,14 @@
               ${oddBtnHtml(m, "SOT_U75", "شوت در چارچوب زیر 7.5")}
             </div>
           </div>
+          ${m.customScorer && m.customScorer.name ? `
+            <div class="market-group">
+              <div class="market-label">گلزنی بازیکن اختصاصی</div>
+              <div class="odds-grid">
+                ${oddBtnHtml(m, "CUSTOM_SCORER", "گلزنی " + m.customScorer.name)}
+              </div>
+            </div>
+          ` : ""}
         </div>
       `).join("");
     }
@@ -1662,21 +1706,23 @@
       console.error("Auth persistence error:", e);
     });
 
+    let isAuthBusy = false;
+
     function isWebViewBrowser() {
       const ua = navigator.userAgent || "";
-      return /FBAN|FBAV|Instagram|Line|Telegram|WhatsApp|Snapchat|wv|WebView/i.test(ua);
+      return /FBAN|FBAV|Instagram|Line|Telegram|WhatsApp|Snapchat|wv|WebView|GSA\//i.test(ua);
     }
 
     function mapGoogleAuthError(err) {
       const code = err?.code || "";
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-        return "پنجره ورود گوگل بسته شد. دوباره تلاش کنید.";
+        return "پنجره ورود گوگل بسته شد یا لغو شد. اگر در مرورگر داخلی اپ هستید، لینک را در Chrome باز کنید.";
       }
       if (code === "auth/unauthorized-domain") {
-        return "دامنه سایت در Firebase Authorized Domains ثبت نشده است.";
+        return `دامنه (${window.location.hostname}) در Firebase Authorized Domains ثبت نشده است.`;
       }
       if (code === "auth/network-request-failed") {
-        return "خطای شبکه یا VPN در ورود گوگل. VPN را بررسی کنید.";
+        return "خطای شبکه یا VPN در ورود گوگل. VPN را تغییر دهید یا در Chrome تست کنید.";
       }
       if (code === "auth/operation-not-allowed") {
         return "ورود با گوگل در Firebase فعال نیست.";
@@ -1684,38 +1730,75 @@
       if (code === "auth/invalid-credential" || code === "auth/account-exists-with-different-credential") {
         return "اطلاعات ورود گوگل نامعتبر است.";
       }
+      if (code === "auth/web-storage-unsupported") {
+        return "ذخیره‌سازی مرورگر غیرفعال است. حالت ناشناس (Incognito) را ببندید و کوکی‌ها را فعال کنید.";
+      }
       return "خطا در ورود با گوگل: " + (code || err?.message || "نامشخص");
     }
 
     provider.setCustomParameters({ prompt: "select_account" });
 
-    getRedirectResult(auth).catch((e) => {
+    getRedirectResult(auth).then((result) => {
+      if (result && result.user && typeof showToast === "function") {
+        showToast("ورود با گوگل با موفقیت انجام شد.");
+      }
+    }).catch((e) => {
       console.error("Redirect auth error:", e);
       if (typeof showToast === "function") {
-        showToast("بازگشت از ورود گوگل ذخیره نشد (احتمالاً محدودیت کوکی/ذخیره‌سازی مرورگر). در Chrome/Safari دوباره امتحان کنید.");
+        showToast(mapGoogleAuthError(e));
       }
     });
 
     window.mzbetGoogleLogin = async function () {
-      if (isWebViewBrowser()) {
-        showToast("در مرورگر داخلی اپ‌ها ورود گوگل ممکن است خطا دهد؛ لینک را در Chrome یا Safari باز کنید.");
-        return;
-      }
+      if (isAuthBusy) return;
+      isAuthBusy = true;
+      const authBtn = document.getElementById("googleAuthBtn");
+      if (authBtn) authBtn.disabled = true;
+
       try {
-        await setPersistence(auth, browserLocalPersistence);
+        try {
+          await setPersistence(auth, browserLocalPersistence);
+        } catch (pErr) {
+          console.warn("Persistence fallback:", pErr);
+        }
+
+        if (isWebViewBrowser()) {
+          if (typeof showToast === "function") {
+            showToast("در حال انتقال برای ورود با گوگل... اگر خطا داد، لینک را در Chrome باز کنید.");
+          }
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+
         await signInWithPopup(auth, provider);
       } catch (e) {
         const code = e?.code || "";
-        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        const shouldRedirect =
+          code === "auth/popup-blocked" ||
+          code === "auth/operation-not-supported-in-this-environment" ||
+          code === "auth/cancelled-popup-request" ||
+          code === "auth/popup-closed-by-user";
+
+        if (shouldRedirect) {
           try {
+            if (typeof showToast === "function") {
+              showToast("پاپ‌آپ باز نشد؛ در حال انتقال به صفحه ورود گوگل...");
+            }
             await signInWithRedirect(auth, provider);
             return;
           } catch (redirectErr) {
-            showToast(mapGoogleAuthError(redirectErr));
+            if (typeof showToast === "function") {
+              showToast(mapGoogleAuthError(redirectErr));
+            }
             return;
           }
         }
-        showToast(mapGoogleAuthError(e));
+        if (typeof showToast === "function") {
+          showToast(mapGoogleAuthError(e));
+        }
+      } finally {
+        isAuthBusy = false;
+        if (authBtn) authBtn.disabled = false;
       }
     };
 
